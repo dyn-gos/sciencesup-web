@@ -29,3 +29,11 @@ T('sala sin fecha en el índice',w('z','rooms/333333',{...room(),host:'z'}),fals
 T('índice sin sala',w('z','index/333333',now),false);
 T('campos de más',up('z',{'rooms/333333':{...room(),host:'z',cfg:{...room().cfg,fields:{7:1}}},'index/333333':now}),false);
 T('leer la lista de partidas',db.as({uid:'z'}).read('rooms').allowed,false);
+const read=c=>db.as({uid:'z'}).read('rooms/'+c,{now}).allowed;
+T('leer viva con su código',read('123456'),true);
+T('leer caducada',read('222222'),false);
+T('comprobar código libre',read('999999'),true);
+T('borrar solo el índice',w('h','index/123456',null),false);
+T('borrar solo la sala',w('h','rooms/123456',null),false);
+T('borrar solo el índice caducado',w('b','index/222222',null),false);
+T('sala sin equipos',up('z',{'rooms/333333':{...room(),host:'z',cfg:{duration:20,difficulty:1,female:false,fields:{0:1}}},'index/333333':now}),false);
