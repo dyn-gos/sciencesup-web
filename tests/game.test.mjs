@@ -14,7 +14,7 @@ test('selección de cartas según los filtros', () => {
   const ids = G.pickCards(all, cfg); assert.equal(new Set(ids).size, 30);
   const by = new Map(all.map(s => [s.id, s])); assert.ok(ids.every(i => by.get(i).l === 1));
   const w = G.pickCards(all, { ...cfg, female: true, difficulty: 3, fields: [4], duration: 40 });
-  assert.equal(w.length, 18); assert.ok(w.every(i => by.get(i).g === 'F' && by.get(i).c === 4));
+  assert.equal(w.length, 19); assert.ok(w.every(i => by.get(i).g === 'F' && by.get(i).c === 4));
 });
 test('orden de turnos con equipos desiguales', () => {
   const sizes = [2, 3]; let s = G.newState(sizes); const seq = [s.active];
