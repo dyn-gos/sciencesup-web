@@ -1,0 +1,31 @@
+// Comprueba database.rules.json sin conexión (npm install; npm test).
+const targaryen=require('targaryen'),fs=require('fs'),path=require('path'),assert=require('assert'),test=require('node:test');
+const rules=JSON.parse(fs.readFileSync(path.join(__dirname,'../database.rules.json'))); rules.rules.index['.read']='false'; // targaryen no admite reglas query.*
+const now=Date.now(), st={round:1,turn:0,active:'1_1',phase:'ready',scores:{t1:{r1:0,r2:0,r3:0},t2:{r1:0,r2:0,r3:0}},last:{t1:0,t2:0}};
+const room=(created=now)=>({host:'h',created,cfg:{duration:20,difficulty:1,female:false,fields:{0:1},sizes:{0:2,1:2}},slots:{'1_1':true,'1_2':true,'2_1':true,'2_2':true},cards:{0:1,1:2},state:st,players:{'1_1':{uid:'h',name:'A'},'1_2':{uid:'b',name:'B'}}});
+const db=targaryen.database(rules,{rooms:{'123456':room(),'222222':room(now-13*3600e3)},index:{'123456':now,'222222':now-13*3600e3}},now);
+const w=(u,p,v)=>db.as(u&&{uid:u}).write(p,v,undefined,now).allowed, up=(u,v)=>db.as({uid:u}).update('/',v,now).allowed, R='rooms/123456/';
+const T=(n,a,b)=>test(n,()=>assert.strictEqual(a,b));
+T('crear',up('z',{'rooms/333333':{...room(),host:'z'},'index/333333':now}),true);
+T('crear a nombre de otro',up('z',{'rooms/333333':room(),'index/333333':now}),false);
+T('pisar partida ajena',w('z','rooms/123456',{...room(),host:'z'}),false);
+T('ocupar libre',w('c',R+'players/2_1',{uid:'c',name:'C'}),true);
+T('ocupar ocupado',w('c',R+'players/1_2',{uid:'c',name:'C'}),false);
+T('ocupar con uid ajeno',w('c',R+'players/2_1',{uid:'b',name:'C'}),false);
+T('puesto inexistente',w('c',R+'players/3_1',{uid:'c',name:'C'}),false);
+T('nombre largo',w('c',R+'players/2_1',{uid:'c',name:'x'.repeat(25)}),false);
+T('sin sesión',w(null,R+'players/2_1',{uid:'c',name:'C'}),false);
+T('liberar anfitrión',w('h',R+'players/1_2',null),true);
+T('liberar uno mismo',w('b',R+'players/1_2',null),true);
+T('liberar a otro',w('b',R+'players/1_1',null),false);
+T('marcador anfitrión',w('h',R+'state',{...st,turn:1}),true);
+T('marcador sin turno',w('b',R+'state',{...st,turn:1}),false);
+T('saltar dos turnos',w('h',R+'state',{...st,turn:2}),false);
+T('campo extraño',w('h',R+'state',{...st,x:1}),false);
+T('borrar ajena',up('b',{'rooms/123456':null,'index/123456':null}),false);
+T('borrar propia',up('h',{'rooms/123456':null,'index/123456':null}),true);
+T('borrar caducada',up('b',{'rooms/222222':null,'index/222222':null}),true);
+T('sala sin fecha en el índice',w('z','rooms/333333',{...room(),host:'z'}),false);
+T('índice sin sala',w('z','index/333333',now),false);
+T('campos de más',up('z',{'rooms/333333':{...room(),host:'z',cfg:{...room().cfg,fields:{7:1}}},'index/333333':now}),false);
+T('leer la lista de partidas',db.as({uid:'z'}).read('rooms').allowed,false);

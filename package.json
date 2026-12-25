@@ -1,0 +1,7 @@
+{
+  "name": "sciencesup-web",
+  "private": true,
+  "type": "module",
+  "scripts": { "start": "python3 -m http.server 8123", "test": "node --test" },
+  "devDependencies": { "targaryen": "^3.1.0" }
+}
