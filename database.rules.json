@@ -47,7 +47,7 @@
             ".write": "auth != null && auth.uid === $uid && newData.exists() && root.child('rooms/' + $code + '/players/' + newData.child('slot').val() + '/uid').val() === auth.uid",
             ".validate": "newData.hasChildren(['slot', 'off'])",
             "slot": { ".validate": "newData.isString() && newData.val().matches(/^[1-4]_[1-4]$/)" },
-            "off": { ".validate": "newData.val() === 0 || newData.val() === now" },
+            "off": { ".validate": "newData.isNumber() && (newData.val() === 0 || (newData.val() > now - 10000 && newData.val() < now + 10000))" },
             "$other": { ".validate": false }
           }
         },

@@ -131,9 +131,10 @@ class FirebaseStore {
   // Marca quién está conectado. El servidor apunta la hora de desconexión aunque el móvil se quede sin batería.
   presence(code, slot) {
     const { onValue, onDisconnect, serverTimestamp, set, update } = this.f, me = this.#ref(`rooms/${code}/online/${this.uid}`);
-    const quiet = p => p.catch(() => {});          // si la partida o el puesto ya no existen, no importa
+    const quiet = p => p.catch(e => console.warn('Conexión:', e.message));          // si la partida o el puesto ya no existen, no importa
     const stop = onValue(this.#ref('.info/connected'), s => {
-      if (s.val()) quiet(onDisconnect(me).update({ slot, off: serverTimestamp() }).then(() => set(me, { slot, off: 0 })));
+      if (!s.val()) return;
+      quiet(onDisconnect(me).update({ slot, off: serverTimestamp() })); quiet(set(me, { slot, off: 0 }));
     });
     return () => { stop(); quiet(onDisconnect(me).cancel()); quiet(update(me, { slot, off: serverTimestamp() })); };
   }
