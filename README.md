@@ -36,12 +36,21 @@ GitHub → Settings → Pages → rama `main`, carpeta `/ (root)`. Con el plan g
 | `js/app.js` | Pantallas |
 | `js/i18n.js` | Textos en inglés; el español es la clave |
 | `js/sound.js` | Música y efectos, sintetizados |
-| `data/scientists.json` | 835 científicos: `n` nombre, `f` apellidos, `a` logro, `c` campo (1–5), `p` bandera, `b`/`d` nacimiento y muerte (`*` = vive), `g` género, `l` dificultad (1–3), `u` biografía, `z`/`y` premio y año |
+| `data/scientists.json` | 835 científicos: `n` nombre, `f` apellidos, `a` logro, `e` logro en inglés, `c` campo (1–5), `p` bandera, `b`/`d` nacimiento y muerte (`*` = vive), `g` género, `l` dificultad (1–3), `u` biografía, `z`/`y` premio y año |
 | `database.rules.json` | Permisos de la base de datos |
 | `sw.js` | Instalación en el móvil y apertura sin conexión |
 
-De cada jugador solo se guarda el nombre que escribe y un identificador anónimo. Las partidas de más de 12 horas
+De cada jugador solo se guarda el nombre que escribe, un identificador anónimo y si está conectado. Las partidas de más de 12 horas
 se borran al crear una nueva.
+
+## Modos de juego
+
+- **Cada uno con su móvil**: código de 6 cifras o QR. El anfitrión puede empezar sin que estén todos; si se desconecta más
+  de 20 segundos, otro jugador puede tomar el relevo.
+- **Un solo móvil**: la partida se guarda en el propio aparato y funciona sin internet.
+- **Pantalla de clase** (`#/tv/CÓDIGO`): marcador, tiempo y turno para proyectar; solo mira.
+
+En cada partida se intenta que al menos una cuarta parte de los personajes sean científicas (`MIN_WOMEN` en `js/game.js`).
 
 ## Límites del plan gratuito
 

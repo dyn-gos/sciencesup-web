@@ -27,11 +27,10 @@ class LocalStore {
   #emit(code) { this.listeners.get(code)?.(this.#get(code)); }
   now() { return Date.now(); }
   onConnection(cb) { cb(true); }
-  async create(room) {
+  async create(room, code = randomCode()) {
     for (const k of Object.keys(localStorage)) {
       if (k.startsWith('room:') && JSON.parse(localStorage.getItem(k)).created < Date.now() - ROOM_LIFE_MS) localStorage.removeItem(k);
     }
-    const code = randomCode();
     this.#set(code, { ...room, host: this.uid, created: Date.now() });
     return code;
   }
@@ -55,7 +54,19 @@ class LocalStore {
     return !!s;
   }
   async remove(code) { this.#set(code, null); }
+  #patch(code, values) { const r = this.#get(code); if (r) this.#set(code, { ...r, ...values }); }
+  async setLive(code, live) { this.#patch(code, { live }); }
+  async rematch(code, cards, state) { this.#patch(code, { cards, state, live: null }); }
+  async claimHost(code) { this.#patch(code, { host: this.uid }); }
+  presence(code, slot) {
+    const mark = off => { const r = this.#get(code); if (r?.players?.[slot]?.uid === this.uid) this.#patch(code, { online: { ...r.online, [this.uid]: { slot, off } } }); };
+    const gone = () => mark(Date.now());
+    addEventListener('pagehide', gone); queueMicrotask(() => mark(0));
+    return () => { removeEventListener('pagehide', gone); gone(); };
+  }
 }
+// Partida en un solo móvil: siempre se guarda en el propio aparato, con o sin Firebase.
+export async function createLocalStore() { const s = new LocalStore(); await s.init(); return s; }
 
 class FirebaseStore {
   demo = false;
@@ -112,6 +123,19 @@ class FirebaseStore {
   async update(code, fn) {
     const r = await this.f.runTransaction(this.#ref(`rooms/${code}/state`), s => (s === null ? s : fn(s)), { applyLocally: false });
     return r.committed;
+  }
+  // Lo que ven los demás durante un turno: hora de fin y aciertos. Va aparte de `state` para no chocar con su transacción.
+  async setLive(code, live) { await this.f.set(this.#ref(`rooms/${code}/live`), live); }
+  async rematch(code, cards, state) { await this.f.update(this.#ref('rooms/' + code), { cards, state, live: null }); }
+  async claimHost(code) { await this.f.set(this.#ref(`rooms/${code}/host`), this.uid); }
+  // Marca quién está conectado. El servidor apunta la hora de desconexión aunque el móvil se quede sin batería.
+  presence(code, slot) {
+    const { onValue, onDisconnect, serverTimestamp, set, update } = this.f, me = this.#ref(`rooms/${code}/online/${this.uid}`);
+    const quiet = p => p.catch(() => {});          // si la partida o el puesto ya no existen, no importa
+    const stop = onValue(this.#ref('.info/connected'), s => {
+      if (s.val()) quiet(onDisconnect(me).update({ slot, off: serverTimestamp() }).then(() => set(me, { slot, off: 0 })));
+    });
+    return () => { stop(); quiet(onDisconnect(me).cancel()); quiet(update(me, { slot, off: serverTimestamp() })); };
   }
   async remove(code) { await this.f.update(this.#ref('/'), { [`rooms/${code}`]: null, [`index/${code}`]: null }); }
 }

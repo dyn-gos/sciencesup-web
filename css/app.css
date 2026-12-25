@@ -72,3 +72,34 @@ dialog { border: 0; border-radius: .6rem; padding: 1.5rem; max-width: min(420px,
 .rules-step { text-align: center; padding: 1.5rem 0; border-top: 1px solid #0002; } .rules-step img { max-width: 100%; max-height: 220px; margin-bottom: 1rem; }
 details.letter { margin: .4rem 0; background: #fff; border-radius: .3rem; } details.letter summary { padding: .5rem; text-align: center; font-weight: 700; color: #fff; background: #117a8b; border-radius: .3rem; cursor: pointer; list-style: none; } details.letter div { padding: .75rem 1rem; }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+
+/* Equipos: nombre y color */
+.team { display: inline-block; font-weight: 600; overflow-wrap: anywhere; }
+.team::before, .swatch { content: ""; display: inline-block; flex: none; width: .75em; height: .75em; margin-right: .35em; border-radius: 50%; background: var(--c); }
+[id^=size] { width: 5rem; }
+.swatch { width: 1.4rem; height: 1.4rem; margin: 0; }
+.teams { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: .5rem; margin: .4rem 0 1rem; }
+.teams button { display: flex; flex-direction: column; align-items: center; padding: .7rem .5rem; background: #fff; border: 3px solid #0002; border-left: .8rem solid var(--c); border-radius: .5rem; font-size: 1.1rem; overflow-wrap: anywhere; }
+.teams button[aria-pressed=true] { border-color: var(--c); box-shadow: 0 0 0 3px var(--c); }
+.teams button:disabled { opacity: .45; }
+.pick .ico { display: block; padding: .4rem 0 0; font-size: 1.7rem; line-height: 1.2; font-weight: 700; color: var(--brand); }
+.picks.wide .pick { width: 45%; max-width: 220px; } .picks.wide label { font-size: 1rem; }
+.dot.away { background: #adb5bd; }
+.panel.mine { background: #fff; border: 4px solid var(--c); box-shadow: 0 .5rem 1.5rem #0002; }
+.prev { margin-bottom: 1rem; padding: .6rem 1rem; background: #f8f9fa; border-left: 5px solid #ffc107; border-radius: .3rem; text-align: left; }
+.prev small { color: #555; } .names { overflow-wrap: anywhere; }
+.live #left { font: 4.5rem/1.1 "Lilita One", sans-serif; color: var(--brand); }
+#notice .btn { margin: .15rem .3rem; }
+
+/* Pantalla de clase: letra grande para proyectar */
+body.tv .container { max-width: 1500px; }
+body.tv .tvmain { font-size: clamp(1rem, 1.6vw, 1.6rem); }
+body.tv h1 { font-size: clamp(1.8rem, 4vw, 3.6rem); } body.tv .who { font-size: clamp(1.5rem, 3.5vw, 3.2rem); }
+body.tv .live #left { font-size: clamp(6rem, 20vh, 15rem); } body.tv #timer { max-width: 900px; height: 1.6rem; }
+body.tv .code { font-size: clamp(3rem, 8vw, 7rem); } body.tv #qr svg { width: min(38vh, 70vw); }
+body.tv .big { width: min(9em, 22vh); } body.tv .prev { max-width: 900px; margin: 1rem auto; }
+.tvlobby { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 2rem; align-items: center; }
+.board { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 1rem; margin: 1.5rem 0; }
+.board > div { padding: 1rem; text-align: center; color: #fff; background: linear-gradient(#0005, #0005) var(--c); border-radius: .6rem; opacity: .85; overflow-wrap: anywhere; }
+.board > div.on { opacity: 1; outline: 5px solid #ffc107; }
+.board strong { display: block; font-size: clamp(1rem, 2vw, 2rem); } .board b { font: clamp(2.2rem, 5vw, 5rem)/1 "Lilita One", sans-serif; }
