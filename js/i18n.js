@@ -1,5 +1,7 @@
 // El español es la clave. Para añadir un idioma: otra tabla como `en` y un botón en el menú.
 const en = {
+  'En Firefox: abre el menú ⋮ y elige «Instalar» o «Añadir a pantalla de inicio».': 'In Firefox: open the ⋮ menu and choose “Install” or “Add to Home screen”.',
+  'Para instalar el juego en el ordenador, abre esta página en Chrome o Edge.': 'To install the game on a computer, open this page in Chrome or Edge.',
   "6. Si se dice el nombre del personaje o se habla en la ronda de mímica, pulsad «Falta»: la carta vuelve al mazo sin puntuar.": "6. If somebody says the name, or talks in the mime round, tap “Foul”: the card goes back to the deck without scoring.",
   "Por equipos, consigue que los tuyos adivinen personajes de la ciencia: primero con frases, luego con una sola palabra y al final con mímica.": "Play in teams and get yours to guess people from science: first with sentences, then with a single word and finally by miming.",
   "Cómo se juega": "How to play",

@@ -121,12 +121,15 @@ const view = html => { $('#app').innerHTML = html; };
 function home() {
   const last = localStorage.getItem('last');
   const ios = /iphone|ipad/i.test(navigator.userAgent) && !navigator.standalone;
+  // Firefox no avisa a la web de que se puede instalar, así que no hay botón posible: se explica cómo hacerlo.
+  const firefox = /firefox\//i.test(navigator.userAgent) && !matchMedia('(display-mode: standalone)').matches;
   view(`<div class="panel text-center"><img src="img/Logo.png" class="img-fluid" alt="Science's Up!" width="430">
     <p class="h4 text-secondary">${t('Un juego para conocer a las personas que han hecho Ciencia')}</p>
     <p class="mt-3 mb-1">${t('Por equipos, consigue que los tuyos adivinen personajes de la ciencia: primero con frases, luego con una sola palabra y al final con mímica.')}</p><p><a href="#/rules">${t('Cómo se juega')}</a></p><p class="mt-3 mb-0">DyNGoS · <a href="#/privacy">${t('Privacidad')}</a></p></div>
     <div id="resume"></div>
     ${installEvent ? `<div class="text-center mt-3"><button class="btn btn-outline-secondary" data-act="install">📲 ${t('Instalar en el móvil')}</button></div>` : ''}
-    ${ios ? `<p class="text-center text-secondary mt-3">📲 ${t('En iPhone o iPad: pulsa el botón Compartir de Safari y elige «Añadir a pantalla de inicio».')}</p>` : ''}`);
+    ${ios ? `<p class="text-center text-secondary mt-3">📲 ${t('En iPhone o iPad: pulsa el botón Compartir de Safari y elige «Añadir a pantalla de inicio».')}</p>` : ''}
+    ${firefox ? `<p class="text-center text-secondary mt-3">📲 ${/android/i.test(navigator.userAgent) ? t('En Firefox: abre el menú ⋮ y elige «Instalar» o «Añadir a pantalla de inicio».') : t('Para instalar el juego en el ordenador, abre esta página en Chrome o Edge.')}</p>` : ''}`);
   actions(link(t('Unirme a una partida'), '#/join'), link(t('Crear una partida'), '#/create'));
   const from = last === SOLO ? local : store;
   if (last && from) from.get(last).then(r => {
