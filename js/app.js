@@ -108,9 +108,9 @@ function header() {
 }
 // Ronda en curso, siempre a la vista bajo la cabecera. `cut`: la ronda acaba de cambiar.
 const roundOf = n => t('Ronda {n} de 3', { n });
-const roundBar = () => started() && room.state.phase !== 'end' ? `<div class="round-bar"><img src="img/round${room.state.round}.svg" alt=""><strong>${t(ROUND[room.state.round])}</strong><span>${roundOf(room.state.round)}</span></div>` : '';
+const roundBar = () => started() && room.state.phase !== 'end' ? `<div class="round-bar"><img src="img/round-${room.state.round}.svg" alt=""><strong>${t(ROUND[room.state.round])}</strong><span>${roundOf(room.state.round)}</span></div>` : '';
 const cut = () => room.state.phase === 'ready' && room.state.prev?.round < room.state.round;
-const newRound = n => `<div class="new-round"><img src="img/round${n}.svg" alt=""><div><p>${t('¡Nueva ronda!')}</p><h1>${t(RULE[n][0])}</h1><p>${t(RULE[n][1])} ${t('Los personajes son los mismos.')}</p></div></div>`;
+const newRound = n => `<div class="new-round"><img src="img/round-${n}.svg" alt=""><div><p>${t('¡Nueva ronda!')}</p><h1>${t(RULE[n][0])}</h1><p>${t(RULE[n][1])} ${t('Los personajes son los mismos.')}</p></div></div>`;
 const menu = () => `<div class="links">
   ${[['#/', 'Inicio'], ['#/tutorial', 'Tutorial'], ['#/rules', 'Reglas'], ['#/bio', 'Biografías'], ['#/about', 'Acerca de'], ['#/privacy', 'Privacidad']].map(([h, l]) => `<a class="btn btn-light" href="${h}">${t(l)}</a>`).join('')}
   <a class="btn btn-light" href="print/anverso.pdf" target="_blank">Print &amp; Play: ${t('Anverso')}</a>
@@ -195,7 +195,7 @@ function create() {
     </div></div></div>
     <div class="col-md-6"><div class="card h-100"><div class="card-header">${t('Ciencia')}</div><div class="card-body">
       <div class="text-center">${t('Nivel de dificultad')}</div>
-      <fieldset class="picks">${Object.entries(LEVELS).map(([v, l]) => pick('radio', 'difficulty', v, 'level' + v, t(l), cfg.difficulty == v)).join('')}</fieldset>
+      <fieldset class="picks">${Object.entries(LEVELS).map(([v, l]) => pick('radio', 'difficulty', v, 'level-' + v, t(l), cfg.difficulty == v)).join('')}</fieldset>
       <div class="text-center">${t('Campos científicos')}</div>
       <fieldset class="picks fields">${Object.entries(FIELDS).map(([v, l]) => pick('checkbox', 'fields', v, 'field' + v, t(v === '1' ? 'Matemat.' : l), cfg.fields.includes(+v))).join('')}</fieldset>
       <div class="form-check form-switch"><input class="form-check-input" type="checkbox" id="female" ${cfg.female ? 'checked' : ''}><label class="form-check-label" for="female">${t('Jugar solo con científicas')}</label></div>
@@ -235,14 +235,14 @@ function join(error) {
 function rules() {
   const step = (img, text) => `<div class="rules-step"><img src="img/${img}.svg" alt=""><p class="mb-0">${t(text)}</p></div>`;
   view(`<div class="panel"><h1>${t("¿Cómo se juega a Science's Up?")}</h1>
-    ${step('make_teams', '1. Cread varios equipos. Cada equipo debe tener al menos dos jugadores.')}
-    ${step('turns', '2. Por turnos, un integrante de cada equipo describe al científico que se muestra en una carta en su dispositivo. El resto de su equipo tiene que acertar el científico.')}
-    ${step('flipped_card', '3. Si el jugador no conoce al científico, puede darle la vuelta a la carta (pulsando sobre ella) para obtener algunas pistas.')}
-    ${step('change_turn', '4. Mientras dura el tiempo (30, 45 o 60 segundos), el jugador intenta que su equipo acierte el mayor número posible de científicos. Al final de ese tiempo, el turno pasa a un jugador del equipo contrario.')}
-    ${step('scores', '5. Cada equipo suma un punto por cada científico que haya acertado. Si el jugador consulta la pista, el acierto vale medio punto, salvo en la primera ronda, donde la pista es gratis.')}
-    ${step('played', '6. Si se dice el nombre del personaje o se habla en la ronda de mímica, pulsad «Falta»: la carta vuelve al mazo sin puntuar.')}
+    ${step('teams', '1. Cread varios equipos. Cada equipo debe tener al menos dos jugadores.')}
+    ${step('describe', '2. Por turnos, un integrante de cada equipo describe al científico que se muestra en una carta en su dispositivo. El resto de su equipo tiene que acertar el científico.')}
+    ${step('flip-card', '3. Si el jugador no conoce al científico, puede darle la vuelta a la carta (pulsando sobre ella) para obtener algunas pistas.')}
+    ${step('next-turn', '4. Mientras dura el tiempo (30, 45 o 60 segundos), el jugador intenta que su equipo acierte el mayor número posible de científicos. Al final de ese tiempo, el turno pasa a un jugador del equipo contrario.')}
+    ${step('points', '5. Cada equipo suma un punto por cada científico que haya acertado. Si el jugador consulta la pista, el acierto vale medio punto, salvo en la primera ronda, donde la pista es gratis.')}
+    ${step('foul', '6. Si se dice el nombre del personaje o se habla en la ronda de mímica, pulsad «Falta»: la carta vuelve al mazo sin puntuar.')}
     <div class="rules-step"><p>${t('Todos los equipos juegan con los mismos personajes, que se repiten a lo largo de tres rondas. Cada ronda tiene unas reglas ligeramente diferentes:')}</p>
-    <img src="img/rules_${getLang()}.svg" style="max-height:none" alt="${t('Ronda 1: describir. Ronda 2: una sola palabra. Ronda 3: mímica.')}"></div></div>`);
+    ${[1, 2, 3].map(r => `<div class="rules-round"><img src="img/round-${r}.svg" alt=""><div><h2 class="h4">${t('Ronda')} ${r}. ${t(ROUND[r])}</h2><ul>${HOW[r].map(x => `<li>${t(x)}</li>`).join('')}</ul></div></div>`).join('')}</div></div>`);
   actions(link(t('¡Entendido! Empezar a jugar…'), '#/'));
 }
 function tutorial() {
@@ -416,6 +416,11 @@ function review() {
       <button type="button" class="btn btn-sm btn-${out ? 'success' : 'outline-danger'}" data-act="drop" data-v="${s.id}" aria-label="${t(out ? 'Recuperar' : 'Quitar')}: ${esc(fullName(s))}">${t(out ? 'Recuperar' : 'Quitar')}</button></li>`; }).join('')}</ul></div>`);
   actions(btn(t('Volver'), 'reviewEnd', 'secondary'), ...changed ? [btn(t('Guardar (quedan {n})', { n: left }), 'reviewSave', 'success', left < G.MIN_CARDS ? 'disabled' : '')] : []);
 }
+const HOW = {
+  1: ['Describe con <strong>varias frases</strong>', '<strong>No digas el nombre</strong>', 'Puedes cantar o hacer mímica', '<strong>Solo puedes pasar una vez</strong> por turno'],
+  2: ['Describe con <strong>una sola palabra</strong>', '<strong>No digas el nombre</strong>', 'No puedes cantar ni hacer mímica', '<strong>Puedes pasar</strong> de carta'],
+  3: ['Describe con <strong>mímica</strong>', '<strong>No puedes hablar</strong>', 'Puedes tararear y hacer gestos', '<strong>Puedes pasar</strong> de carta']
+};
 const DO = {
   1: 'En la próxima pantalla empezarán a salir las cartas de los científicos. <strong>Tienes que describir esos científicos</strong> a tus compañeros. <strong>Solo puedes pasar de carta una vez</strong>. Si no conoces al personaje, pulsa sobre la tarjeta para ver una pista: <strong>en esta ronda es gratis</strong>. ¿Preparado?',
   2: 'En la próxima pantalla empezarán a salir las cartas de los científicos. <strong>Tienes que describir con una sola palabra esos científicos</strong> a tus compañeros. Si no lo sabes, <strong>puedes pasar de carta</strong>. Si no conoces al personaje y necesitas alguna pista, pulsa sobre la tarjeta. ¿Preparado?',
@@ -431,14 +436,14 @@ function summary() {
 }
 function intro(title, text, mine) {
   const s = room.state, act = G.parseSlot(s.active);
-  view(`${summary()}<div class="panel text-center ${mine ? 'mine' : ''}" style="--c:${COLORS[act.team - 1]}"><img class="round-icon" src="img/round${s.round}.svg" alt=""><h1>${t(RULE[s.round][0])}</h1><hr><h2>${title}</h2>
+  view(`${summary()}<div class="panel text-center ${mine ? 'mine' : ''}" style="--c:${COLORS[act.team - 1]}"><img class="round-icon" src="img/round-${s.round}.svg" alt=""><h1>${t(RULE[s.round][0])}</h1><hr><h2>${title}</h2>
     ${solo() ? `<p class="h5">${t('Pasa el móvil a quien vaya a describir. Que nadie más mire la pantalla.')}</p>` : ''}<p>${t(text)}</p>
     ${mine ? '' : `<p class="h5 mb-0">${t('Juega')} <strong>${esc(slotName(s.active) || t('Pendiente'))}</strong> · ${teamTag(act.team)}</p>`}</div>`);
   mine ? actions(btn(t('¡Sí! Empezar a jugar'), 'startTurn', 'success')) : actions();
 }
 const liveBox = () => { const l = liveTurn(); return l ? `<div class="live"><div id="left" role="timer">${Math.max(0, Math.ceil((l.ends - now()) / 1000)) || t('¡Tiempo!')}</div><div id="timer"><div></div></div><p class="h3 mt-3">${t('Aciertos')}: <strong>${l.hits}</strong> · ${num(l.score)} ${star}</p></div>` : ''; };
 function waiting(same, act) {
-  view(`<div class="text-center mt-3"><img class="big my-3" src="img/${same ? 'team' : 'watch'}.svg" alt="">
+  view(`<div class="text-center mt-3"><img class="big my-3" src="img/${same ? 'guessing' : 'playing'}.svg" alt="">
     <p class="h4"><strong>${esc(slotName(room.state.active) || t('Pendiente'))}</strong> · ${teamTag(act.team)} ${t('está jugando.')}</p><p class="h4">${t(same ? '¡Intenta acertar!' : '¡Presta atención!')}</p>${liveBox()}</div>`);
   if (liveTurn()) paintBar(liveTurn().ends - now());
   actions();
