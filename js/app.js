@@ -22,7 +22,7 @@ let turn = null, timer = null, busy = false, drawer = null;     // turno en curs
 let tv = false, presence = null, alerted = '';                   // pantalla de clase, conexión propia y último aviso de turno
 let cfg = { solo: false, led: false, duration: 30, seconds: 30, difficulty: 1, fields: [1, 2, 3, 4, 5], female: false, sizes: [2, 2], names: ['', '', '', ''] };
 let joinForm = { name: localStorage.getItem('name') || '', team: '', slot: '' };
-let dropped = null;                                              // revisión de personajes: los que se van a quitar (null = cerrada)
+let dropped = null, pool = [];                                   // revisión de personajes: los quitados (null = cerrada) y la lista completa
 let installEvent = null, wake = null, online = true;
 
 /* ---------- utilidades ---------- */
@@ -363,7 +363,7 @@ function lobby() {
 // La lista en texto, para pegarla o enviarla. Al final de la partida incluye los que más costaron.
 const byName = ids => ids.map(id => byId.get(id)).filter(Boolean).sort((a, b) => plain(a.f).localeCompare(plain(b.f)));
 function listText() {
-  const list = byName(room.cards.filter(id => !dropped?.has(id))), hard = room.state.phase === 'end' ? G.hardest(room.state).map(id => byId.get(id)).filter(Boolean) : [];
+  const list = byName(dropped ? pool.filter(id => !dropped.has(id)) : room.cards), hard = room.state.phase === 'end' ? G.hardest(room.state).map(id => byId.get(id)).filter(Boolean) : [];
   return [`Science's Up! · ${t('Personajes de esta partida')} (${list.length})`,
     ...list.map(s => `${fullName(s)} (${year(s.b)}–${s.d === '*' ? '' : year(s.d)}) · ${t(FIELDS[s.c])}\n${clueOf(s)}\n${bioUrl(s)}`),
     ...hard.length ? [`${t('Los que más se resistieron')}: ${hard.map(fullName).join(', ')}`] : []].join('\n\n');
@@ -371,14 +371,13 @@ function listText() {
 const listBtns = () => leading() ? `<div class="d-flex flex-wrap gap-2 justify-content-center my-3"><button type="button" class="btn btn-outline-primary" data-act="copyList">📋 ${t('Copiar lista')}</button>${navigator.share ? `<button type="button" class="btn btn-outline-primary" data-act="shareList">📤 ${t('Compartir lista')}</button>` : ''}</div>` : '';
 // Personajes de la partida, para quien dirige: puede quitar los que no quiera antes de empezar.
 function review() {
-  for (const id of dropped) if (!room.cards.includes(id)) dropped.delete(id);          // ya quitados de la partida
-  const left = room.cards.length - dropped.size;
+  const left = pool.length - dropped.size, saved = removed().now, changed = saved.length !== dropped.size || saved.some(id => !dropped.has(id));
   view(`<div class="panel"><h1>${t('Personajes de esta partida')}</h1><hr>
     <p>${t('Quita los que no quieras que salgan. Los alumnos no ven esta lista en sus móviles.')}</p>${listBtns()}
     ${left < G.MIN_CARDS ? `<p class="alert alert-warning">${t('Tienen que quedar al menos {n} personajes.', { n: G.MIN_CARDS })}</p>` : ''}
-    <ul class="cards-review">${byName(room.cards).map(s => { const out = dropped.has(s.id); return `<li class="${out ? 'out' : ''}"><div><strong>${bioLink(s)}</strong> <small class="text-secondary">${t(FIELDS[s.c])}</small><br><small>${esc(clueOf(s))}</small></div>
+    <ul class="cards-review">${byName(pool).map(s => { const out = dropped.has(s.id); return `<li class="${out ? 'out' : ''}"><div><strong>${bioLink(s)}</strong> <small class="text-secondary">${t(FIELDS[s.c])}</small><br><small>${esc(clueOf(s))}</small></div>
       <button type="button" class="btn btn-sm btn-${out ? 'success' : 'outline-danger'}" data-act="drop" data-v="${s.id}" aria-label="${t(out ? 'Recuperar' : 'Quitar')}: ${esc(fullName(s))}">${t(out ? 'Recuperar' : 'Quitar')}</button></li>`; }).join('')}</ul></div>`);
-  actions(btn(t('Volver'), 'reviewEnd', 'secondary'), ...dropped.size ? [btn(t('Guardar (quedan {n})', { n: left }), 'reviewSave', 'success', left < G.MIN_CARDS ? 'disabled' : '')] : []);
+  actions(btn(t('Volver'), 'reviewEnd', 'secondary'), ...changed ? [btn(t('Guardar (quedan {n})', { n: left }), 'reviewSave', 'success', left < G.MIN_CARDS ? 'disabled' : '')] : []);
 }
 const TITLES = { 1: 'Ronda 1. Describir', 2: 'Ronda 2. Sintetizar', 3: 'Ronda 3. Replicar' };
 const DO = {
@@ -500,7 +499,12 @@ const readName = async () => {
   if (!joinForm.name) { await dialog(t('Nombre no especificado'), t('Por favor, introduce un nombre para unirte a la partida')); return false; }
   localStorage.setItem('name', joinForm.name); return true;
 };
-const removed = () => { const r = JSON.parse(localStorage.getItem('removed') || 'null'); return r?.code === code ? r.ids : []; };
+// Personajes quitados por quien dirige: `now`, en esta partida (se pueden recuperar); `before`, en las anteriores a la revancha.
+const removed = () => {
+  const r = JSON.parse(localStorage.getItem('removed') || 'null');
+  if (r?.code !== code) return { now: [], before: [] };
+  return r.game === (room.state.game || 1) ? { now: r.ids, before: r.before || [] } : { now: [], before: [...r.before || [], ...r.ids] };
+};
 const enterCode = page => { const c = $('#code').value; /^\d{6}$/.test(c) ? go(`#/${page}/${c}`) : join(t('El código introducido no existe, por favor introduce un código correcto.')); };
 const acts = {
   lang: v => { setLang(v); render(); },
@@ -528,21 +532,22 @@ const acts = {
   },
   review: async () => {
     if (tv && !await confirmDialog(t('Si estás proyectando, la clase verá la lista de personajes.'), t('Ver personajes'), 'primary')) return;
-    dropped = new Set(); drawer = null; game(); scrollTo(0, 0);
+    const { now: out } = removed();          // los ya quitados siguen en la lista, tachados, por si cambia de opinión
+    dropped = new Set(out); pool = [...new Set([...room.cards, ...out])]; drawer = null; game(); scrollTo(0, 0);
   },
   drop: v => { const id = +v; dropped.delete(id) || dropped.add(id); review(); $(`[data-act=drop][data-v="${id}"]`)?.focus({ preventScroll: true }); },
   reviewEnd: () => { dropped = null; game(); scrollTo(0, 0); },
   reviewSave: async () => {
-    const out = [...dropped];
-    await store.setCards(code, room.cards.filter(id => !dropped.has(id)));
-    localStorage.setItem('removed', JSON.stringify({ code, ids: [...removed(), ...out] }));     // tampoco saldrán en la revancha
+    const ids = [...dropped], { before } = removed();
+    await store.setCards(code, pool.filter(id => !ids.includes(id)));
+    localStorage.setItem('removed', JSON.stringify({ code, game: room.state.game || 1, ids, before }));
     acts.reviewEnd();
   },
   claim: async () => { if (await confirmDialog(t('Podrás pasar turnos, liberar puestos y terminar la partida en lugar del anfitrión.'), t('Tomar el relevo'), 'primary')) await store.claimHost(code); },
   rematch: async () => {
     const used = [...new Set([...JSON.parse(sessionStorage.getItem('used:' + code) || '[]'), ...room.cards])], s = room.state, sizes = room.cfg.sizes;
     // En clase se vuelve a la espera, para poder revisar los personajes nuevos antes de empezar.
-    const next = { ...G.newState(sizes, { team: G.randomTeam(sizes), game: (s.game || 1) + 1, turn: s.turn + 1 }), started: !room.cfg.led }, out = removed();
+    const next = { ...G.newState(sizes, { team: G.randomTeam(sizes), game: (s.game || 1) + 1, turn: s.turn + 1 }), started: !room.cfg.led }, { now: last, before } = removed(), out = [...before, ...last];     // los quitados tampoco salen en la revancha
     if (!solo() && !present().includes(next.active)) next.active = G.nextActive(next, sizes, present());
     await db().rematch(code, G.pickCards(scientists.filter(x => !out.includes(x.id)), { ...room.cfg, fields: Object.values(room.cfg.fields) }, used), next);
     sessionStorage.setItem('used:' + code, JSON.stringify(used)); scrollTo(0, 0);

@@ -184,8 +184,13 @@ def classroom(b, n=30):
     ctx.grant_permissions(['clipboard-read', 'clipboard-write']); clip = lambda: boss.evaluate('navigator.clipboard.readText()')
     boss.bring_to_front(); boss.click('[data-act=copyList]'); boss.wait_for_selector('[data-act=copyList]:has-text("copiada")'); text = clip(); assert '(18)' in text and names[0] not in text and names[1] in text and text.count('https://') == 18 and 'resistieron' not in text, text
     boss.click('[data-act=shareList]'); assert boss.evaluate('window.shared.text') == text
-    boss.click('[data-act=reviewSave]'); boss.wait_for_selector('.code'); boss.click('[data-act=review]'); boss.wait_for_function("document.querySelectorAll('.cards-review li').length === 18"); gone = {names[0], names[2]}
-    assert not gone & set(boss.locator('.cards-review a').all_inner_texts()); [boss.locator('.cards-review [data-act=drop]').nth(i).click() for i in range(14)]; assert boss.locator('[data-act=reviewSave]').is_disabled(); boss.click('[data-act=reviewEnd]')
+    boss.click('[data-act=reviewSave]'); boss.wait_for_selector('.code'); boss.click('[data-act=review]'); boss.wait_for_selector('.cards-review'); gone = {names[0], names[2]}
+    # los quitados siguen en la lista, tachados: se recupera uno, se guarda, y se vuelve a quitar desde la pantalla de clase
+    out = lambda p: set(p.locator('.cards-review .out a').all_inner_texts()); assert boss.locator('.cards-review li').count() == 20 and out(boss) == gone and not boss.locator('[data-act=reviewSave]').count()
+    boss.locator('.cards-review [data-act=drop]').nth(0).click(); assert '19' in boss.inner_text('[data-act=reviewSave]'); boss.click('[data-act=reviewSave]'); boss.wait_for_selector('.code'); boss.click('[data-act=review]'); boss.wait_for_selector('.cards-review'); assert out(boss) == {names[2]}
+    boss.click('[data-act=reviewEnd]'); pc.click('[data-drawer=admin]'); pc.click('#drawer [data-act=review]'); pc.click('dialog .btn-primary'); pc.wait_for_selector('.cards-review'); assert out(pc) == {names[2]}
+    pc.locator('.cards-review [data-act=drop]').nth(0).click(); pc.click('[data-act=reviewSave]'); pc.wait_for_selector('.tvlobby'); boss.click('[data-act=review]'); boss.wait_for_selector('.cards-review'); assert out(boss) == gone; shot(boss, 'es-65-recuperar')
+    left = boss.locator('.cards-review li:not(.out) [data-act=drop]'); [left.first.click() for i in range(14)]; assert boss.locator('[data-act=reviewSave]').is_disabled(); boss.click('[data-act=reviewEnd]')
     pc.click('[data-drawer=admin]'); pc.click('#drawer [data-act=review]'); pc.click('dialog .btn-primary'); pc.wait_for_selector('.cards-review'); shot(pc, 'es-64-pc-personajes'); pc.click('[data-act=reviewEnd]'); pc.wait_for_selector('.tvlobby')
     assert not any(p.locator('[data-act=review]').count() for p in [tv, *kids])
     shot(pc, 'es-60-pc-espera'); assert not tv.locator('[data-act=begin], [data-act=close], [data-drawer=admin]').count()
@@ -208,7 +213,7 @@ def classroom(b, n=30):
     pc.wait_for_selector('[data-act=rematch]'); shot(pc, 'es-62-pc-final'); assert not tv.locator('#actions button').count()
     boss.wait_for_selector('[data-act=rematch]'); shot(boss, 'es-58-clase-final'); shot(tv, 'es-59-clase-tv-final'); assert '¡Gana' in tv.inner_text('h1') or 'Empate' in tv.inner_text('h1'); assert boss.locator('details.letter a').count() == 18 and not gone & set(boss.locator('details.letter a').all_inner_texts()); assert not boss.locator('[data-act=review]').count()
     boss.bring_to_front(); boss.click('[data-act=copyList]'); boss.wait_for_selector('[data-act=copyList]:has-text("copiada")'); assert '(18)' in clip() and 'Los que más se resistieron: ' in clip(); assert pc.locator('[data-act=copyList]').count() and not any(p.locator('[data-act=copyList]').count() for p in [tv, *kids])
-    boss.click('[data-act=rematch]'); boss.click('[data-act=review]'); boss.wait_for_selector('.cards-review'); again = set(boss.locator('.cards-review a').all_inner_texts()); assert len(again) == 20 and not gone & again; boss.click('[data-act=reviewEnd]')
+    boss.click('[data-act=rematch]'); boss.click('[data-act=review]'); boss.wait_for_selector('.cards-review'); again = set(boss.locator('.cards-review a').all_inner_texts()); assert len(again) == 20 and not gone & again and not out(boss); boss.click('[data-act=reviewEnd]')
     kids[0].wait_for_selector('.code'); pc.click('[data-act=begin]'); pc.click('dialog .btn-success'); boss.wait_for_selector('.board'); boss.click('[data-drawer=admin]'); boss.click('#drawer [data-act=close]'); boss.click('dialog .btn-danger'); boss.wait_for_selector('a[href="#/create"]')
     assert not boss.locator('#resume a').count(); print(f'OK modo clase con {n} alumnos, turnos={turns}, han jugado {len(who)}'); ctx.close()
 with sync_playwright() as pw:
