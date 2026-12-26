@@ -68,7 +68,7 @@ header .tool[aria-expanded=true] { background: var(--blush); }
 .face .name.ext { font-family: "Titillium Web", sans-serif; font-weight: 700; }
 .face .foot { padding: .7rem 1rem; color: #555; }
 .face.back .foot { border-top: 2px dashed #16465f33; } .face.back .name { font-size: 1.3rem; }
-@media (max-height: 640px) { .clock { margin: -.5rem auto .4rem; } .clock + .flip { margin-bottom: .6rem; } .flip + p { margin-top: 0 !important; } .face { min-height: 262px; } .face .who, .face .what { padding: .6rem; } .face .what { font-size: 1.15rem; } }
+@media (max-height: 640px) { .clock { margin: -.5rem auto .4rem; } .clock + .flip { margin-bottom: .6rem; } .flip + p { margin-top: 0 !important; } .face { min-height: 215px; } .face .band { padding-block: .2rem .35rem; } .face .band img { width: 30px; height: 30px; } body .round-bar { padding-block: .15rem; } body .round-bar img { width: 1.9rem; height: 1.9rem; padding: .3rem; } .face .who, .face .what { padding: .6rem; } .face .what { font-size: 1.15rem; } }
 .face .facts { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: .3rem .6rem; margin-top: .4rem; font-size: 1.1rem; }
 /* Tiempo de quien juega. La cifra ocupa siempre lo mismo para que la barra no se mueva. */
 .clock { display: flex; align-items: center; justify-content: center; gap: .7rem; max-width: 500px; margin: 0 auto .6rem; } .clock #timer { flex: 1; margin: 0; }
