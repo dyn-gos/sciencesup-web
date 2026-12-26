@@ -118,7 +118,7 @@ const en = {
   'Es el turno de otro equipo, pero debes estar atento porque los personajes que salgan te podrán salir a ti más tarde.': 'It is another team’s turn, but pay attention: you may get the same characters later.',
   'Juega': 'Playing now:', '¡Sí! Empezar a jugar': 'Yes! Let’s play', 'Ronda': 'Round', 'equipo': 'team', 'está jugando.': 'is playing.', '¡Intenta acertar!': 'Try to guess!', '¡Presta atención!': 'Pay attention!',
   'Pista gratis: pulsa en la tarjeta': 'Free clue: tap the card', 'Pista (vale ½ punto): pulsa en la tarjeta': 'Clue (card worth ½ point): tap the card', '¡Pasar!': 'Skip!', '¡Acertada!': 'Guessed!', 'Has conseguido:': 'You got:', '¡Se acabó el tiempo!': 'Time is up!', 'No hay más cartas': 'There are no more cards', 'Siguiente turno': 'Next turn',
-  'Premio': 'Prize:', 'Nobel en': 'Nobel in', 'Fisiología o Medicina': 'Physiology or Medicine', 'Literatura': 'Literature', 'Física y Química': 'Physics and Chemistry', 'Química y Paz': 'Chemistry and Peace', 'a. C.': 'BC',
+  'Premio': 'Prize:', 'Nobel en': 'Nobel in', 'Fisiología o Medicina': 'Physiology or Medicine', 'Literatura': 'Literature', 'Física y Química': 'Physics and Chemistry', 'Química y Paz': 'Chemistry and Peace', 'y': 'and', 'a. C.': 'BC',
   'Puntuación': 'Score', 'Comenzar siguiente ronda': 'Start next round', '¡Enhorabuena!': 'Congratulations!', '¡Empate!': 'It’s a tie!',
     "Nos gustaría saber tu opinión sobre Science's Up!": "We would like to know your opinion about Science's Up!", '¡Claro! Ir al cuestionario': 'Sure! Go to the questionnaire', 'Volver al inicio': 'Back to home',
   'Parece que el administrador ha eliminado la partida': 'It seems the host has deleted the game',

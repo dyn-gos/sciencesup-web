@@ -486,7 +486,7 @@ function play() {
   }
   const who = `<div class="name ${/[^\0-ÿłŠš]/.test(fullName(s)) ? 'ext' : ''}">${esc(fullName(s))}</div>`; // Lilita One no tiene č, ō…
   const band = `<span class="band"><img src="img/field${s.c}.svg" width="40" height="40" alt="">${t(FIELDS[s.c])}</span>`;
-  const prize = s.z ? `<span class="badge text-bg-warning">${s.z === 'Abel' ? `${t('Premio')} Abel` : `${t('Nobel en')} ${t(s.z)}`} · ${esc(s.y)}</span>` : '';
+  const prize = s.z ? `<span class="badge text-bg-warning">${s.z === 'Abel' ? `${t('Premio')} Abel` : `${t('Nobel en')} ${t(s.z)}`} · ${esc(String(s.y).replace(' y ', ` ${t('y')} `))}</span>` : '';
   view(`${head}<button type="button" class="flip c${s.c}" data-act="clue"><span class="faces">
     <span class="face front">${band}<span class="who">${who}</span><span class="foot">${t(turn.freeClue ? 'Pista gratis: pulsa en la tarjeta' : 'Pista (vale ½ punto): pulsa en la tarjeta')}</span></span>
     <span class="face back" aria-hidden="true">${band}<span class="what">${esc(clueOf(s))}</span><span class="foot">${who}<span class="facts"><img src="img/flags/flag-${esc(s.p)}.png" width="32" height="24" alt=""> ${year(s.b)}–${s.d === '*' ? '' : year(s.d)} ${prize}</span></span></span></span></button>${score}`);
