@@ -12,6 +12,7 @@ const en = {
   "segundos": "seconds",
   "Tiempo por turno": "Time per turn",
   'La pantalla de clase solo funciona con partidas creadas en modo clase.': 'The class screen only works with games created in classroom mode.',
+  'Copiar lista': 'Copy list', 'Compartir lista': 'Share list', 'Lista copiada': 'List copied',
   'Ver personajes': 'See characters', 'Quitar': 'Remove', 'Recuperar': 'Restore', 'Guardar (quedan {n})': 'Save ({n} left)',
   'Quita los que no quieras que salgan. Los alumnos no ven esta lista en sus móviles.': 'Remove the ones you don’t want to come up. Students don’t see this list on their phones.',
   'Tienen que quedar al menos {n} personajes.': 'At least {n} characters must remain.', 'Si estás proyectando, la clase verá la lista de personajes.': 'If you are projecting, the class will see the list of characters.',

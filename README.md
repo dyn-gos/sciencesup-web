@@ -48,7 +48,8 @@ se borran al crear una nueva.
 - **Cada uno con su móvil**: código de 6 cifras o QR. El anfitrión puede empezar sin que estén todos; si se desconecta más
   de 20 segundos, otro jugador puede tomar el relevo.
 - **Modo clase** (`cfg.led`): quien crea la partida la dirige sin ocupar puesto. Hasta 4 equipos de 8 (`CLASS_TEAM`). La partida
-  empieza cuando lo indica, antes puede ver los personajes y quitar los que no quiera; ningún jugador puede tomar el relevo: solo se dirige desde el dispositivo que la creó.
+  empieza cuando lo indica, antes puede ver los personajes y quitar los que no quiera, y copiar o
+  compartir la lista (también al terminar); ningún jugador puede tomar el relevo: solo se dirige desde el dispositivo que la creó.
 - **Un solo móvil**: la partida se guarda en el propio aparato y funciona sin internet.
 - **Pantalla de clase** (`#/tv/CÓDIGO`): marcador, tiempo y turno para proyectar, solo en el modo clase. En el navegador que creó
   la partida tiene los mandos (empezar, pasar turno, liberar puestos, revancha, terminar); en los demás solo mira.

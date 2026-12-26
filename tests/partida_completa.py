@@ -160,7 +160,7 @@ def one_phone(b, lang='es'):
     assert not p.locator('#resume a').count(); print(f'OK un solo móvil, turnos={n}'); ctx.close()
 def classroom(b, n=30):
     """Modo clase: quien dirige no juega, entran `n` alumnos (varios a la vez) y se juega hasta el final."""
-    ctx = context(b, 'es'); boss = page(ctx, 'profe'); boss.goto(URL + '#/create'); boss.click('label[for=solo2]'); assert boss.locator('#size0').count() == 0
+    ctx = context(b, 'es'); boss = page(ctx, 'profe'); boss.add_init_script('navigator.share = async d => { window.shared = d; }'); boss.goto(URL + '#/create'); boss.click('label[for=solo2]'); assert boss.locator('#size0').count() == 0
     boss.click('label[for=duration20]'); shot(boss, 'es-50-clase-crear'); boss.click('[data-act=toConfirm]'); shot(boss, 'es-51-clase-confirmar'); boss.click('[data-act=createRoom]')
     boss.wait_for_selector('.code'); code = boss.inner_text('.code'); assert boss.locator('a[href*="#/tv/"]').count() == 1; boss.click('[data-act=begin]'); assert 'Falta gente' in boss.inner_text('dialog'); boss.click('dialog button')
     tv = page(ctx, 'tv'); tv.set_viewport_size({'width': 1280, 'height': 720}); tv.goto(URL + '#/tv/' + code); tv.wait_for_selector('.tvlobby')
@@ -181,6 +181,9 @@ def classroom(b, n=30):
     boss.click('[data-act=review]'); items = boss.locator('.cards-review li'); assert items.count() == 20; names = boss.locator('.cards-review a').all_inner_texts()
     for i in (0, 1, 2): boss.locator('.cards-review [data-act=drop]').nth(i).click()
     boss.locator('.cards-review [data-act=drop]').nth(1).click(); assert '18' in boss.inner_text('[data-act=reviewSave]'); shot(boss, 'es-63-personajes')
+    ctx.grant_permissions(['clipboard-read', 'clipboard-write']); clip = lambda: boss.evaluate('navigator.clipboard.readText()')
+    boss.bring_to_front(); boss.click('[data-act=copyList]'); boss.wait_for_selector('[data-act=copyList]:has-text("copiada")'); text = clip(); assert '(18)' in text and names[0] not in text and names[1] in text and text.count('https://') == 18 and 'resistieron' not in text, text
+    boss.click('[data-act=shareList]'); assert boss.evaluate('window.shared.text') == text
     boss.click('[data-act=reviewSave]'); boss.wait_for_selector('.code'); boss.click('[data-act=review]'); boss.wait_for_function("document.querySelectorAll('.cards-review li').length === 18"); gone = {names[0], names[2]}
     assert not gone & set(boss.locator('.cards-review a').all_inner_texts()); [boss.locator('.cards-review [data-act=drop]').nth(i).click() for i in range(14)]; assert boss.locator('[data-act=reviewSave]').is_disabled(); boss.click('[data-act=reviewEnd]')
     pc.click('[data-drawer=admin]'); pc.click('#drawer [data-act=review]'); pc.click('dialog .btn-primary'); pc.wait_for_selector('.cards-review'); shot(pc, 'es-64-pc-personajes'); pc.click('[data-act=reviewEnd]'); pc.wait_for_selector('.tvlobby')
@@ -204,6 +207,7 @@ def classroom(b, n=30):
         cur.click('[data-act=endTurn]'); cur.wait_for_function("!document.querySelector('[data-act=endTurn]')")
     pc.wait_for_selector('[data-act=rematch]'); shot(pc, 'es-62-pc-final'); assert not tv.locator('#actions button').count()
     boss.wait_for_selector('[data-act=rematch]'); shot(boss, 'es-58-clase-final'); shot(tv, 'es-59-clase-tv-final'); assert '¡Gana' in tv.inner_text('h1') or 'Empate' in tv.inner_text('h1'); assert boss.locator('details.letter a').count() == 18 and not gone & set(boss.locator('details.letter a').all_inner_texts()); assert not boss.locator('[data-act=review]').count()
+    boss.bring_to_front(); boss.click('[data-act=copyList]'); boss.wait_for_selector('[data-act=copyList]:has-text("copiada")'); assert '(18)' in clip() and 'Los que más se resistieron: ' in clip(); assert pc.locator('[data-act=copyList]').count() and not any(p.locator('[data-act=copyList]').count() for p in [tv, *kids])
     boss.click('[data-act=rematch]'); boss.click('[data-act=review]'); boss.wait_for_selector('.cards-review'); again = set(boss.locator('.cards-review a').all_inner_texts()); assert len(again) == 20 and not gone & again; boss.click('[data-act=reviewEnd]')
     kids[0].wait_for_selector('.code'); pc.click('[data-act=begin]'); pc.click('dialog .btn-success'); boss.wait_for_selector('.board'); boss.click('[data-drawer=admin]'); boss.click('#drawer [data-act=close]'); boss.click('dialog .btn-danger'); boss.wait_for_selector('a[href="#/create"]')
     assert not boss.locator('#resume a').count(); print(f'OK modo clase con {n} alumnos, turnos={turns}, han jugado {len(who)}'); ctx.close()

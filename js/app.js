@@ -360,14 +360,23 @@ function lobby() {
     <p class="alert alert-warning mt-3 mb-0">${room.cfg.led ? t(isHost() ? 'Cuando haya entrado toda la clase, pulsa «Empezar ya». Quien llegue tarde podrá entrar con el mismo código.' : 'La partida empezará cuando lo indique quien la dirige.') : t('Aún faltan jugadores por entrar en la partida. La partida empezará cuando hayan entrado todos.')} ${isHost() && !room.cfg.led ? t('Si no va a venir nadie más, puedes empezar ya.') : ''}</p>${leading() ? `<p class="mt-3 mb-0 d-flex flex-wrap gap-2 justify-content-center">${reviewBtn()}${tvLink()}</p>` : ''}</div>`);
   actions(...isHost() ? [btn(t('Cancelar partida'), 'close', 'danger'), btn(t('Empezar ya'), 'begin', 'success')] : [btn(t('Salir'), 'leave', 'danger')]);
 }
+// La lista en texto, para pegarla o enviarla. Al final de la partida incluye los que más costaron.
+const byName = ids => ids.map(id => byId.get(id)).filter(Boolean).sort((a, b) => plain(a.f).localeCompare(plain(b.f)));
+function listText() {
+  const list = byName(room.cards.filter(id => !dropped?.has(id))), hard = room.state.phase === 'end' ? G.hardest(room.state).map(id => byId.get(id)).filter(Boolean) : [];
+  return [`Science's Up! · ${t('Personajes de esta partida')} (${list.length})`,
+    ...list.map(s => `${fullName(s)} (${year(s.b)}–${s.d === '*' ? '' : year(s.d)}) · ${t(FIELDS[s.c])}\n${clueOf(s)}\n${bioUrl(s)}`),
+    ...hard.length ? [`${t('Los que más se resistieron')}: ${hard.map(fullName).join(', ')}`] : []].join('\n\n');
+}
+const listBtns = () => leading() ? `<div class="d-flex flex-wrap gap-2 justify-content-center my-3"><button type="button" class="btn btn-outline-primary" data-act="copyList">📋 ${t('Copiar lista')}</button>${navigator.share ? `<button type="button" class="btn btn-outline-primary" data-act="shareList">📤 ${t('Compartir lista')}</button>` : ''}</div>` : '';
 // Personajes de la partida, para quien dirige: puede quitar los que no quiera antes de empezar.
 function review() {
   for (const id of dropped) if (!room.cards.includes(id)) dropped.delete(id);          // ya quitados de la partida
   const left = room.cards.length - dropped.size;
   view(`<div class="panel"><h1>${t('Personajes de esta partida')}</h1><hr>
-    <p>${t('Quita los que no quieras que salgan. Los alumnos no ven esta lista en sus móviles.')}</p>
+    <p>${t('Quita los que no quieras que salgan. Los alumnos no ven esta lista en sus móviles.')}</p>${listBtns()}
     ${left < G.MIN_CARDS ? `<p class="alert alert-warning">${t('Tienen que quedar al menos {n} personajes.', { n: G.MIN_CARDS })}</p>` : ''}
-    <ul class="cards-review">${room.cards.map(id => byId.get(id)).filter(Boolean).sort((a, b) => plain(a.f).localeCompare(plain(b.f))).map(s => { const out = dropped.has(s.id); return `<li class="${out ? 'out' : ''}"><div><strong>${bioLink(s)}</strong> <small class="text-secondary">${t(FIELDS[s.c])}</small><br><small>${esc(clueOf(s))}</small></div>
+    <ul class="cards-review">${byName(room.cards).map(s => { const out = dropped.has(s.id); return `<li class="${out ? 'out' : ''}"><div><strong>${bioLink(s)}</strong> <small class="text-secondary">${t(FIELDS[s.c])}</small><br><small>${esc(clueOf(s))}</small></div>
       <button type="button" class="btn btn-sm btn-${out ? 'success' : 'outline-danger'}" data-act="drop" data-v="${s.id}" aria-label="${t(out ? 'Recuperar' : 'Quitar')}: ${esc(fullName(s))}">${t(out ? 'Recuperar' : 'Quitar')}</button></li>`; }).join('')}</ul></div>`);
   actions(btn(t('Volver'), 'reviewEnd', 'secondary'), ...dropped.size ? [btn(t('Guardar (quedan {n})', { n: left }), 'reviewSave', 'success', left < G.MIN_CARDS ? 'disabled' : '')] : []);
 }
@@ -404,7 +413,7 @@ function tvScreen(lead = false) {
   const s = room.state, act = G.parseSlot(s.active), end = s.phase === 'end', win = G.winners(s.scores);
   const board = `<div class="board">${Object.entries(s.scores).map(([k, v]) => { const n = +k.slice(1); return `<div class="${!end && started() && n === act.team ? 'on' : ''}" style="--c:${COLORS[n - 1]}"><strong>${esc(teamName(n))}</strong><b>${num(G.total(v))}</b></div>`; }).join('')}</div>`;
   let main;
-  if (end) main = `<img class="big" src="img/win.svg" alt=""><h1>${winnerText(win)}</h1>${hardList()}`;
+  if (end) main = `<img class="big" src="img/win.svg" alt=""><h1>${winnerText(win)}</h1>${hardList()}${listBtns()}`;
   else if (!started()) {
     const qr = qrcode(0, 'M'); qr.addData(shareUrl()); qr.make();
     main = `<div class="tvlobby"><div><h1>${t('¡Únete a la partida!')}</h1><p class="code">${code}</p><div id="qr">${qr.createSvgTag({ scalable: true, margin: 2 })}</div><p>${esc(location.host + location.pathname)}</p></div><div class="text-start">${people(false)}</div></div>`;
@@ -469,7 +478,7 @@ function hardList() {
   const list = G.hardest(room.state).map(id => byId.get(id)).filter(Boolean);
   return list.length ? `<h2 class="h5 mt-4">🧠 ${t('Los que más se resistieron')}</h2><p class="names">${list.map(s => bioLink(s)).join(' · ')}</p>` : '';
 }
-const played = () => `<details class="letter mt-3" open><summary>${t('Personajes de esta partida')} (${room.cards.length})</summary><div class="text-start">${room.cards.map(id => byId.get(id)).filter(Boolean).sort((a, b) => plain(a.f).localeCompare(plain(b.f))).map(s => `<p class="mb-2">${bioLink(s)}<br><small>${esc(clueOf(s))}</small></p>`).join('')}</div></details>`;
+const played = () => `<details class="letter mt-3" open><summary>${t('Personajes de esta partida')} (${room.cards.length})</summary><div class="text-start">${byName(room.cards).map(s => `<p class="mb-2">${bioLink(s)}<br><small>${esc(clueOf(s))}</small></p>`).join('')}</div></details>`;
 function scoreboard(final) {
   const s = room.state, mine = solo() || leading() ? 0 : G.parseSlot(mySlot()).team, win = G.winners(s.scores), won = win.includes(mine);
   const points = num(G.total(s.scores['t' + win[0]]));
@@ -477,7 +486,7 @@ function scoreboard(final) {
     ${Object.entries(s.scores).map(([k, v]) => `<tr class="${+k.slice(1) === mine ? 'me' : ''}"><th>${teamTag(k.slice(1))}</th>${[v.r1, v.r2, v.r3].map(x => `<td>${num(x)} ${star}</td>`).join('')}<td><strong>${num(G.total(v))}</strong> ${star}</td></tr>`).join('')}</tbody></table>
     ${final ? `<div class="text-center mt-4"><p class="h4">${won && win.length === 1 ? t('¡Enhorabuena!') : winnerText(win)}</p><img class="big" src="img/${won || !mine ? 'win' : 'played'}.svg" alt="">
     <p class="h5">${win.length > 1 ? t('Habéis quedado igualados a {n} puntos', { n: points }) : won ? t('Habéis ganado con {n} puntos', { n: points }) : !mine ? t('Ha ganado con {n} puntos', { n: points }) : t('Ha ganado con {n} puntos. ¡La próxima vez será!', { n: points })}</p>
-    ${hardList()}${played()}
+    ${hardList()}${listBtns()}${played()}
     ${gone || solo() || isHost() ? '' : `<p class="alert alert-info mt-3 mb-0">${t('Si queréis la revancha, no salgas: el anfitrión puede empezar otra partida con los mismos equipos.')}</p>`}
     <p class="mt-4">${t("Nos gustaría saber tu opinión sobre Science's Up!")}<br><a class="btn btn-primary mt-2" target="_blank" rel="noopener" href="${SURVEY}">${t('¡Claro! Ir al cuestionario')}</a></p></div>` : ''}</div>`);
   actions(...!final ? [btn(t('Comenzar siguiente ronda'), 'nextRound', 'success')] : isHost() && !gone ? [btn(t('Terminar partida'), 'finish', 'secondary'), btn(t('¡Revancha!'), 'rematch', 'success')] : [link(t('Volver al inicio'), '#/', 'success')]);
@@ -554,6 +563,8 @@ const acts = {
   },
   share: () => navigator.share({ title: "Science's Up!", text: t("Únete a la partida de Science's Up:"), url: shareUrl() }).catch(() => {}),
   copy: async (_, b) => { await navigator.clipboard.writeText(shareUrl()); b.textContent = t('Enlace copiado'); },
+  copyList: async (_, b) => { await navigator.clipboard.writeText(listText()); b.textContent = `✓ ${t('Lista copiada')}`; },
+  shareList: () => navigator.share({ title: `Science's Up! · ${t('Personajes de esta partida')}`, text: listText() }).catch(e => { if (e.name !== 'AbortError') throw e; }),
   release: v => db().release(code, v),
   leave: async () => { if (await confirmDialog(t('Saldrás de la partida y otra persona podrá ocupar tu puesto.'), t('Sí, salir'))) { const c = code, k = mySlot(); localStorage.removeItem('last'); go('#/'); await store.release(c, k); } },
   close: async () => { if (await confirmDialog(t('La partida se borrará para todos los jugadores.'), t('Sí, terminar'))) return acts.finish(); },
