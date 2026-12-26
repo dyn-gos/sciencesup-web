@@ -59,6 +59,7 @@ const en = {
   "Los que más se resistieron": "The hardest ones",
   "Personajes de esta partida": "People in this game",
   "Habéis quedado igualados a {n} puntos": "You are tied on {n} points",
+  "Han empatado a {n} puntos": "They are tied on {n} points",
   "Habéis ganado con {n} puntos": "You won with {n} points",
   "Ha ganado con {n} puntos": "Won with {n} points",
   "Ha ganado con {n} puntos. ¡La próxima vez será!": "Won with {n} points. Better luck next time!",

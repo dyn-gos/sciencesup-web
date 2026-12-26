@@ -52,6 +52,7 @@ const leading = () => !solo() && !!room?.cfg.led && isHost() && !mySlot();     /
 const present = () => Object.keys(room.players || {});
 const awayFor = id => { const o = room?.online?.[id]; return o?.off > 0 ? now() - o.off : 0; };
 const teamName = n => room?.cfg.names?.[n - 1] || `${t('Equipo')} ${n}`;
+const onColor = n => n === 2 || n === 3 ? COLORS[3] : '#fff';       // texto que se lee sobre el color del equipo
 const teamTag = n => `<span class="team" style="--c:${COLORS[n - 1]}">${esc(teamName(n))}</span>`;
 const clueOf = s => getLang() === 'en' ? s.e || s.a : s.a;
 const fullName = s => `${s.n} ${s.f}`.trim();
@@ -445,9 +446,9 @@ function waiting(same, act) {
 /* ---------- pantalla de clase: solo mira, salvo en el navegador de quien dirige (`lead`), que tiene los mandos ---------- */
 function tvScreen(lead = false) {
   const s = room.state, act = G.parseSlot(s.active), end = s.phase === 'end', win = G.winners(s.scores);
-  const board = `<div class="board">${Object.entries(s.scores).map(([k, v]) => { const n = +k.slice(1); return `<div class="${!end && started() && n === act.team ? 'on' : ''}" style="--c:${COLORS[n - 1]};--on:${n === 2 || n === 3 ? COLORS[3] : '#fff'}"><strong>${esc(teamName(n))}</strong><b>${num(G.total(v))}</b></div>`; }).join('')}</div>`;
+  const board = `<div class="board">${Object.entries(s.scores).map(([k, v]) => { const n = +k.slice(1); return `<div class="${!end && started() && n === act.team ? 'on' : ''}" style="--c:${COLORS[n - 1]};--on:${onColor(n)}"><strong>${esc(teamName(n))}</strong><b>${num(G.total(v))}</b></div>`; }).join('')}</div>`;
   let main;
-  if (end) main = `<img class="big" src="img/win.svg" alt=""><h1>${winnerText(win)}</h1>${hardList()}${listBtns()}`;
+  if (end) main = `<h1>${winnerText(win)}</h1>${podium(s.scores)}${hardList()}${listBtns()}`;
   else if (!started()) {
     main = `<div class="tvlobby"><div><h1>${t('¡Únete a la partida!')}</h1><p class="code">${code}</p><div id="qr">${qrSvg()}</div><p>${esc(location.host + location.pathname)}</p></div><div class="text-start">${people(false)}</div></div>`;
   } else {
@@ -455,8 +456,9 @@ function tvScreen(lead = false) {
     main = `${cut() ? newRound(s.round) : `<h1>${t(RULE[s.round][0])}</h1>`}<p class="who">${cut() ? `${t('Juega')} &nbsp;` : ''}${teamTag(act.team)} · <strong>${esc(slotName(s.active) || t('Pendiente'))}</strong></p>
       ${s.phase === 'playing' ? liveBox() : `${cut() ? '' : `<p class="h2">${t('Le toca jugar')}</p>`}${summary()}`}${cut() ? '' : `<p class="h4 text-secondary mt-3">${t('Cartas por acertar en esta ronda')}: ${left}</p>`}`;
   }
-  view(`<div class="tvmain text-center">${main}</div>${started() ? board : ''}${!tv ? `<p class="text-center">${tvLink()}</p>` : `<button class="btn btn-sm btn-outline-secondary full" data-act="full">⛶ ${t('Pantalla completa')}</button>`}`);
+  view(`<div class="tvmain text-center">${main}</div>${started() && !end ? board : ''}${!tv ? `<p class="text-center">${tvLink()}</p>` : `<button class="btn btn-sm btn-outline-secondary full" data-act="full">⛶ ${t('Pantalla completa')}</button>`}`);
   if (liveTurn()) paintBar(liveTurn().ends - now());
+  if (end) cheer(win);
   if (!lead || gone) return actions();
   actions(...end ? [btn(t('Terminar partida'), 'finish', 'secondary'), btn(t('¡Revancha!'), 'rematch', 'success')]
     : started() ? [btn(t('Pasar turno'), 'skip', 'warning')] : [btn(t('Cancelar partida'), 'close', 'danger'), btn(t('Empezar ya'), 'begin', 'success')]);
@@ -506,6 +508,24 @@ function runTurn() {
 function turnOver() { clearInterval(timer); sound.stop(); sound.end(); saveTurn(); play(); }
 function stopTurn(clear = true) { clearInterval(timer); sound.stop(); turn = null; if (clear && code) sessionStorage.removeItem('turn:' + code); }
 const winnerText = win => win.length > 1 ? t('¡Empate!') : t('¡Gana {team}!', { team: esc(teamName(win[0])) });
+// Podio: quien gana, en el centro. Los equipos empatados comparten escalón.
+function podium(scores) {
+  const list = Object.entries(scores).map(([k, v]) => ({ n: +k.slice(1), points: G.total(v) })).sort((a, b) => b.points - a.points);
+  return `<ol class="podium">${list.map(({ n, points }) => { const place = 1 + list.filter(x => x.points > points).length;
+    return `<li class="p${place}" style="--c:${COLORS[n - 1]};--on:${onColor(n)}">${place === 1 ? '<img src="img/trophy.svg" alt="">' : ''}<strong>${esc(teamName(n))}</strong><div><i>${place}</i><b>${num(points)}</b><small>${t('puntos')}</small></div></li>`; }).join('')}</ol>`;
+}
+// Confeti y subida del podio: una sola vez por partida y nunca si el dispositivo pide menos movimiento.
+let cheered = '';
+function cheer(win) {
+  const key = `${code}:${room.state.game || 1}`;
+  if (cheered === key || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  cheered = key;
+  const colors = [...win.map(n => COLORS[n - 1]), '#ffbe00', '#ee75c4', '#227dac'], some = (a, b) => (a + Math.random() * (b - a)).toFixed(2), box = document.createElement('div');
+  box.className = 'confetti'; box.setAttribute('aria-hidden', 'true');
+  box.innerHTML = Array.from({ length: 90 }, (_, i) => `<i style="--c:${colors[i % colors.length]};left:${some(0, 100)}%;--x:${some(-12, 12)}vw;--r:${some(-900, 900)}deg;animation-duration:${some(1.6, 2.6)}s;animation-delay:${some(0, .9)}s"></i>`).join('');
+  document.body.append(box); document.body.classList.add('cheer');
+  setTimeout(() => { box.remove(); document.body.classList.remove('cheer'); }, 3600);
+}
 function hardList() {
   const list = G.hardest(room.state).map(id => byId.get(id)).filter(Boolean);
   return list.length ? `<h2 class="h5 mt-4">🧠 ${t('Los que más se resistieron')}</h2><p class="names">${list.map(s => bioLink(s)).join(' · ')}</p>` : '';
@@ -514,13 +534,16 @@ const played = () => `<details class="letter mt-3" open><summary>${t('Personajes
 function scoreboard(final) {
   const s = room.state, mine = solo() || leading() ? 0 : G.parseSlot(mySlot()).team, win = G.winners(s.scores), won = win.includes(mine);
   const points = num(G.total(s.scores['t' + win[0]]));
-  view(`${final ? '' : newRound(s.round)}<div class="panel"><h1>${t('Puntuación')}</h1><hr><table class="scores"><thead><tr><th></th>${[1, 2, 3].map(r => `<th>${t('Ronda')} ${r}</th>`).join('')}<th>${t('Total')}</th></tr></thead><tbody>
+  // Al final, primero el podio y después la tabla.
+  const top = final ? `<div class="text-center"><h1>${won && win.length === 1 ? t('¡Enhorabuena!') : winnerText(win)}</h1>${podium(s.scores)}
+    <p class="h5 mb-3">${win.length > 1 ? t(won ? 'Habéis quedado igualados a {n} puntos' : 'Han empatado a {n} puntos', { n: points }) : won ? t('Habéis ganado con {n} puntos', { n: points }) : !mine ? t('Ha ganado con {n} puntos', { n: points }) : t('Ha ganado con {n} puntos. ¡La próxima vez será!', { n: points })}</p></div>` : '';
+  view(`${final ? '' : newRound(s.round)}<div class="panel">${top}${final ? `<h2>${t('Puntuación')}</h2>` : `<h1>${t('Puntuación')}</h1><hr>`}<table class="scores"><thead><tr><th></th>${[1, 2, 3].map(r => `<th>${t('Ronda')} ${r}</th>`).join('')}<th>${t('Total')}</th></tr></thead><tbody>
     ${Object.entries(s.scores).map(([k, v]) => `<tr class="${+k.slice(1) === mine ? 'me' : ''}"><th>${teamTag(k.slice(1))}</th>${[v.r1, v.r2, v.r3].map(x => `<td>${num(x)} ${star}</td>`).join('')}<td><strong>${num(G.total(v))}</strong> ${star}</td></tr>`).join('')}</tbody></table>
-    ${final ? `<div class="text-center mt-4"><p class="h4">${won && win.length === 1 ? t('¡Enhorabuena!') : winnerText(win)}</p><img class="big" src="img/${won || !mine ? 'win' : 'played'}.svg" alt="">
-    <p class="h5">${win.length > 1 ? t('Habéis quedado igualados a {n} puntos', { n: points }) : won ? t('Habéis ganado con {n} puntos', { n: points }) : !mine ? t('Ha ganado con {n} puntos', { n: points }) : t('Ha ganado con {n} puntos. ¡La próxima vez será!', { n: points })}</p>
+    ${final ? `<div class="text-center mt-4">
     ${hardList()}${listBtns()}${played()}
     ${gone || solo() || isHost() ? '' : `<p class="alert alert-info mt-3 mb-0">${t('Si queréis la revancha, no salgas: el anfitrión puede empezar otra partida con los mismos equipos.')}</p>`}
     <p class="mt-4">${t("Nos gustaría saber tu opinión sobre Science's Up!")}<br><a class="btn btn-primary mt-2" target="_blank" rel="noopener" href="${SURVEY}">${t('¡Claro! Ir al cuestionario')}</a></p></div>` : ''}</div>${final ? '' : summary()}`);
+  if (final) cheer(win);
   actions(...!final ? [btn(t('Comenzar siguiente ronda'), 'nextRound', 'success')] : isHost() && !gone ? [btn(t('Terminar partida'), 'finish', 'secondary'), btn(t('¡Revancha!'), 'rematch', 'success')] : [link(t('Volver al inicio'), '#/', 'success')]);
 }
 async function keepAwake() { try { if (room && (tv || mySlot() || leading()) && document.visibilityState === 'visible') wake = await navigator.wakeLock?.request('screen'); } catch { /* no disponible */ } }
