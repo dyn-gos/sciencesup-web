@@ -30,8 +30,15 @@ header nav a.logo { margin-right: auto; }
 header nav a.logo img { width: 50px; height: 50px; border-radius: .25rem; }
 header .tool { min-width: 46px; height: 42px; border: 0; border-radius: .7rem; background: var(--paper); color: var(--ink); font-size: 1.25rem; line-height: 1; }
 header .tool[aria-expanded=true] { background: var(--blush); }
-#drawer { background: #fff; padding: 1rem; box-shadow: 0 .25rem .5rem #0002; max-height: 70vh; overflow: auto; }
-#drawer .links { display: flex; flex-wrap: wrap; gap: .25rem; }
+/* Los paneles de la cabecera se abren encima, sin mover la pantalla. El velo queda detrás de la barra y se pulsa para cerrar. */
+#drawer { position: absolute; inset: 100% 0 auto; background: #fff; padding: 1rem; border-radius: 0 0 1.1rem 1.1rem; box-shadow: 0 .6rem 1.6rem #16465f55; max-height: calc(100vh - 8.5rem); overflow: auto; overscroll-behavior: contain; }
+#shade { position: fixed; inset: 0; z-index: -1; background: #16465f80; }
+@media (min-width: 640px) { #drawer { left: auto; right: 1rem; width: min(440px, 100%); } }
+.menu { max-width: 500px; margin: auto; } .menu > a, .menu > button, .menu summary { display: flex; align-items: center; gap: .9rem; width: 100%; min-height: 3.5rem; padding: .4rem .5rem; border: 0; border-bottom: 1px solid #0001; background: none; color: var(--ink); font-size: 1.15rem; font-weight: 600; text-align: left; text-decoration: none; cursor: pointer; }
+.menu img { width: 2.3rem; height: 2.3rem; } .menu summary { list-style: none; } .menu summary::-webkit-details-marker { display: none; } .menu summary::after { content: "▾"; margin-left: auto; } .menu [open] summary::after { content: "▴"; }
+.menu p { display: flex; gap: .5rem; margin: 0; padding: .6rem .5rem .8rem 3.7rem; } .menu p a, .menu div button { flex: 1; padding: .55rem .8rem; border: 0; border-radius: .7rem; background: var(--paper); color: var(--ink); text-align: center; text-decoration: none; }
+.menu div { display: flex; gap: .6rem; padding-top: 1rem; } .menu [role=group] { display: flex; flex: none; border-radius: .7rem; overflow: hidden; } .menu [role=group] button { min-width: 3.2rem; border-radius: 0; } .menu [aria-pressed=true] { background: var(--ink); color: #fff; font-weight: 700; }
+@media (hover: hover) { .menu > a:hover, .menu > button:hover, .menu summary:hover { background: var(--paper); } }
 
 #actions { position: fixed; inset: auto 0 0; z-index: 5; padding: .75rem 1rem calc(.75rem + env(safe-area-inset-bottom)); }
 #actions:empty { display: none; }
@@ -107,7 +114,7 @@ header .tool[aria-expanded=true] { background: var(--blush); }
 .people li > span:nth-child(2) { flex: 1; overflow-wrap: anywhere; }
 .dot { width: .8rem; height: .8rem; border-radius: 50%; background: #198754; flex: none; } .dot.off { background: #fff; border: 2px solid #dc3545; }
 table.scores { width: 100%; text-align: center; } table.scores th, table.scores td { padding: .35rem .1rem; } table.scores tr.me { background: #227dac22; }
-dialog { border: 0; border-radius: 1.1rem; padding: 1.5rem; max-width: min(420px, 92vw); box-shadow: 0 1rem 3rem #0006; } dialog::backdrop { background: #0007; }
+dialog { border: 0; border-radius: 1.1rem; padding: 1.5rem; max-width: min(420px, 92vw); box-shadow: 0 1rem 3rem #0006; } dialog::backdrop { background: #0007; } dialog:has(.rules-step) { max-width: min(640px, 94vw); padding-bottom: 0; } dialog:has(.rules-step) > div:last-child { position: sticky; bottom: 0; padding: .8rem 0; background: #fff; }
 .avatars { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 1rem; } .avatars figure { margin: 0; background: #f8f9fa; border-radius: .4rem; overflow: hidden; } .avatars img { width: 100%; } .avatars figcaption { padding: .6rem; }
 .rules-step { text-align: center; padding: 1.5rem 0; border-top: 1px solid #0002; } .rules-step img { max-width: 100%; max-height: 220px; margin-bottom: 1rem; }
 .rules-round { display: flex; align-items: center; gap: 1rem; padding: 1rem 0; border-top: 1px solid #0002; text-align: left; } .rules-round img { flex: none; width: 5.5rem; margin: 0; } .rules-round ul { margin: 0; padding-left: 1.1rem; }

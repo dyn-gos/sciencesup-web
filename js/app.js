@@ -88,7 +88,7 @@ const needData = () => loading ||= fetch('data/scientists.json').then(r => r.jso
 function dialog(title, text, buttons = [[t('Entendido'), true, 'primary']]) {
   const d = $('#dialog');
   if (d.open) d.close();
-  d.innerHTML = `<h2 class="h4">${title}</h2><p>${text}</p><div class="d-flex flex-wrap gap-2 justify-content-end">${buttons.map(([l, , k], i) => `<button class="btn btn-${k}" value="${i}">${l}</button>`).join('')}</div>`;
+  d.innerHTML = `<h2 class="h4">${title}</h2><div class="mb-3">${text}</div><div class="d-flex flex-wrap gap-2 justify-content-end">${buttons.map(([l, , k], i) => `<button class="btn btn-${k}" value="${i}">${l}</button>`).join('')}</div>`;
   return new Promise(res => {
     d.onclick = e => { const b = e.target.closest('button'); if (b) { d.close(); res(buttons[b.value][1]); } };
     d.oncancel = () => res(false);
@@ -104,19 +104,20 @@ function header() {
   const tool = (id, icon, label) => `<button class="tool" data-drawer="${id}" aria-expanded="${drawer === id}" aria-label="${label}" title="${label}">${icon}</button>`;
   paint('#top', `<nav><a class="logo" href="#/" aria-label="${t('Inicio')}"><img src="img/button.svg" alt="Science's Up!"></a>
     ${tv && room && started() ? `<span class="tvcode">${t('Código de partida')}: <strong>${code}</strong></span>` : ''}${inGame ? tool('scores', '★', t('Puntuaciones')) : ''}${tv ? `<button class="tool" data-act="full" aria-label="${t('Pantalla completa')}" title="${t('Pantalla completa')}">⛶</button>` : ''}${inGame && isHost() ? tool('admin', '⚙', t('Administrar partida')) : ''}${tool('menu', '☰', t('Menú'))}</nav>
-    ${inGame || tv && room ? roundBar() : ''}${drawer ? `<div id="drawer">${{ menu, scores: scorePanel, admin }[drawer]()}</div>` : ''}`);
+    ${inGame || tv && room ? roundBar() : ''}${drawer ? `<div id="shade" data-drawer="${drawer}"></div><div id="drawer">${{ menu, scores: scorePanel, admin }[drawer]()}</div>` : ''}`);
 }
 // Ronda en curso, siempre a la vista bajo la cabecera. `cut`: la ronda acaba de cambiar.
 const roundOf = n => t('Ronda {n} de 3', { n });
 const roundBar = () => started() && room.state.phase !== 'end' ? `<div class="round-bar"><img src="img/round-${room.state.round}.svg" alt=""><strong>${t(ROUND[room.state.round])}</strong><span>${roundOf(room.state.round)}</span></div>` : '';
 const cut = () => room.state.phase === 'ready' && room.state.prev?.round < room.state.round;
 const newRound = n => `<div class="new-round"><img src="img/round-${n}.svg" alt=""><div><p>${t('¡Nueva ronda!')}</p><h1>${t(RULE[n][0])}</h1><p>${t(RULE[n][1])} ${t('Los personajes son los mismos.')}</p></div></div>`;
-const menu = () => `<div class="links">
-  ${[['#/', 'Inicio'], ['#/tutorial', 'Tutorial'], ['#/rules', 'Reglas'], ['#/bio', 'Biografías'], ['#/about', 'Acerca de'], ['#/privacy', 'Privacidad']].map(([h, l]) => `<a class="btn btn-light" href="${h}">${t(l)}</a>`).join('')}
-  <a class="btn btn-light" href="print/anverso.pdf" target="_blank">Print &amp; Play: ${t('Anverso')}</a>
-  <a class="btn btn-light" href="print/reverso.pdf" target="_blank">Print &amp; Play: ${t('Reverso')}</a>
-  <button class="btn btn-light" data-act="mute">${sound.muted ? '🔇 ' + t('Activar sonido') : '🔊 ' + t('Quitar sonido')}</button>
-  <button class="btn btn-light" data-act="lang" data-v="es">Español</button><button class="btn btn-light" data-act="lang" data-v="en">English</button></div>`;
+// En partida el menú se reduce y las reglas se abren encima, para no salir del juego.
+const item = (icon, label) => `<img src="img/menu-${icon}.svg" alt="">${t(label)}`;
+const menu = () => `<div class="menu">${room ? `<button data-act="help">${item('rules', 'Reglas')}</button>`
+  : `<a href="#/rules">${item('rules', 'Cómo se juega')}</a><a href="#/bio">${item('bio', 'Biografías')}</a>
+  <details><summary>${item('print', 'Imprimir cartas')}</summary><p><a href="print/anverso.pdf" target="_blank">${t('Anverso')}</a><a href="print/reverso.pdf" target="_blank">${t('Reverso')}</a></p></details>
+  <a href="#/about">${item('about', 'Acerca de')}</a>`}
+  <div><button data-act="mute">${sound.muted ? '🔇 ' + t('Activar sonido') : '🔊 ' + t('Quitar sonido')}</button><span role="group" aria-label="${t('Idioma')}">${[['es', 'Español'], ['en', 'English']].map(([v, l]) => `<button data-act="lang" data-v="${v}" lang="${v}" aria-label="${l}" aria-pressed="${getLang() === v}">${v.toUpperCase()}</button>`).join('')}</span></div></div>`;
 const scorePanel = () => `<h2 class="h5">${t('Puntuaciones')}</h2>` + Object.entries(room.state.scores).map(([k, s]) => `<div>${teamTag(k.slice(1))}: <strong>${num(G.total(s))}</strong> ${t('puntos')}</div>`).join('');
 function people(manage) {
   if (room.cfg.led && !manage) return room.cfg.sizes.map((n, i) => { const names = G.allSlots(room.cfg.sizes).filter(k => G.parseSlot(k).team === i + 1).map(slotName).filter(Boolean);
@@ -232,17 +233,19 @@ function join(error) {
     <p class="text-center mt-4 mb-0"><button type="button" class="btn btn-outline-primary" data-act="enterTv">📺 ${t('Abrir como pantalla de clase')}</button><br><small class="text-secondary">${t('Para proyectar el marcador y el tiempo de una partida en modo clase.')}</small></p></div>`);
   actions(link(t('Volver'), '#/', 'secondary'), btn(t('Entrar'), 'enter', 'success'));
 }
-function rules() {
+function howTo() {
   const step = (img, text) => `<div class="rules-step"><img src="img/${img}.svg" alt=""><p class="mb-0">${t(text)}</p></div>`;
-  view(`<div class="panel"><h1>${t("¿Cómo se juega a Science's Up?")}</h1>
-    ${step('teams', '1. Cread varios equipos. Cada equipo debe tener al menos dos jugadores.')}
+  return `${step('teams', '1. Cread varios equipos. Cada equipo debe tener al menos dos jugadores.')}
     ${step('describe', '2. Por turnos, un integrante de cada equipo describe al científico que se muestra en una carta en su dispositivo. El resto de su equipo tiene que acertar el científico.')}
     ${step('flip-card', '3. Si el jugador no conoce al científico, puede darle la vuelta a la carta (pulsando sobre ella) para obtener algunas pistas.')}
     ${step('next-turn', '4. Mientras dura el tiempo (30, 45 o 60 segundos), el jugador intenta que su equipo acierte el mayor número posible de científicos. Al final de ese tiempo, el turno pasa a un jugador del equipo contrario.')}
     ${step('points', '5. Cada equipo suma un punto por cada científico que haya acertado. Si el jugador consulta la pista, el acierto vale medio punto, salvo en la primera ronda, donde la pista es gratis.')}
     ${step('foul', '6. Si se dice el nombre del personaje o se habla en la ronda de mímica, pulsad «Falta»: la carta vuelve al mazo sin puntuar.')}
     <div class="rules-step"><p>${t('Todos los equipos juegan con los mismos personajes, que se repiten a lo largo de tres rondas. Cada ronda tiene unas reglas ligeramente diferentes:')}</p>
-    ${[1, 2, 3].map(r => `<div class="rules-round"><img src="img/round-${r}.svg" alt=""><div><h2 class="h4">${t('Ronda')} ${r}. ${t(ROUND[r])}</h2><ul>${HOW[r].map(x => `<li>${t(x)}</li>`).join('')}</ul></div></div>`).join('')}</div></div>`);
+    ${[1, 2, 3].map(r => `<div class="rules-round"><img src="img/round-${r}.svg" alt=""><div><h2 class="h4">${t('Ronda')} ${r}. ${t(ROUND[r])}</h2><ul>${HOW[r].map(x => `<li>${t(x)}</li>`).join('')}</ul></div></div>`).join('')}</div>`;
+}
+function rules() {
+  view(`<div class="panel"><h1>${t("¿Cómo se juega a Science's Up?")}</h1>${howTo()}<p class="text-center mt-3 mb-0"><a href="#/tutorial">${t('Ver también el tutorial en Genially')}</a></p></div>`);
   actions(link(t('¡Entendido! Empezar a jugar…'), '#/'));
 }
 function tutorial() {
@@ -277,7 +280,7 @@ function about() {
     <p>${t('DyNGoS somos un grupo de investigadores y docentes de distintos campos de la ciencia interesados en el desarrollo y uso de la ludificación y la gamificación para promover, motivar y enseñar ciencia.')}</p>
     <div class="avatars">${who.map(([i, n, u]) => `<figure><img src="img/avatar/${i}.svg" alt=""><figcaption><strong>${n}</strong><br>${u}</figcaption></figure>`).join('')}</div>
     <h2 class="h4 mt-4">${t("¿Quién ha hecho Science's Up?")}</h2>
-    ${row('Idea original:', 'Rafael Navajas Pérez')}${row('Recopilación y base de datos:', all)}${row('Programación WebApp:', 'Carlos Torrecilla Salinas<br>Diego Nieto Lugilde')}${row('Testeo y mejoras:', all)}${row('Diseño y maquetación de logo:', 'Marta Nieto Lugilde<br>Francisco Álvarez Lloret')}</div>`);
+    ${row('Idea original:', 'Rafael Navajas Pérez')}${row('Recopilación y base de datos:', all)}${row('Programación WebApp:', 'Carlos Torrecilla Salinas<br>Diego Nieto Lugilde')}${row('Testeo y mejoras:', all)}${row('Diseño y maquetación de logo:', 'Marta Nieto Lugilde<br>Francisco Álvarez Lloret')}<p class="text-center mt-4 mb-0"><a href="#/privacy">${t('Privacidad')}</a></p></div>`);
   actions(link(t('Volver al inicio'), '#/'));
 }
 
@@ -582,6 +585,7 @@ const enterCode = page => { const c = $('#code').value; /^\d{6}$/.test(c) ? go(`
 const acts = {
   lang: v => { setLang(v); route(); },
   mute: () => { sound.toggle(); header(); },
+  help: () => { drawer = null; header(); return dialog(t("¿Cómo se juega a Science's Up?"), howTo(), [[t('Volver a la partida'), true, 'primary']]); },
   install: async () => { installEvent.prompt(); await installEvent.userChoice; installEvent = null; route(); },
   toConfirm: () => { readCfg(); return cfg.fields.length ? go('#/confirm') : dialog(t('No hay ningún campo científico seleccionado'), t('Por favor, selecciona al menos un campo científico')); },
   createRoom: async () => {
@@ -680,6 +684,7 @@ document.addEventListener('click', async e => {
   try { await f(b.dataset.v, b); } catch (err) { await fail(err); } finally { busy = false; if (b.isConnected) b.disabled = false; }
 });
 document.addEventListener('submit', e => e.preventDefault());
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && drawer && !$('#dialog').open) { const id = drawer; drawer = null; header(); $(`.tool[data-drawer=${id}]`)?.focus(); } });
 document.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.id === 'code') { e.preventDefault(); $('#actions .btn-success').click(); } });
 document.addEventListener('input', e => {
   const { id, value } = e.target;

@@ -67,7 +67,7 @@ const en = {
   "¡Revancha!": "Rematch!",
   'Un juego para conocer a las personas que han hecho Ciencia': 'A game to get to know those who made Science',
   'Unirme a una partida': 'Join a game', 'Crear una partida': 'Create a game',
-  'Tutorial': 'Tutorial', 'Reglas': 'Rules', 'Anverso': 'Front', 'Reverso': 'Back', 'Biografías': 'Biographies', 'Acerca de': 'About',
+  'Reglas': 'Rules', 'Imprimir cartas': 'Print the cards', 'Idioma': 'Language', 'Ver también el tutorial en Genially': 'See also the Genially tutorial', 'Anverso': 'Front', 'Reverso': 'Back', 'Biografías': 'Biographies', 'Acerca de': 'About',
   'Menú': 'Menu', 'Quitar sonido': 'Mute', 'Activar sonido': 'Unmute', 'Inicio': 'Home',
   'Instalar en el móvil': 'Install on your phone', 'Instalar': 'Install',
   'En iPhone o iPad: pulsa el botón Compartir de Safari y elige «Añadir a pantalla de inicio».': 'On iPhone or iPad: tap Safari’s Share button and choose “Add to Home Screen”.',
