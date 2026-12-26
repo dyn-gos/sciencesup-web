@@ -362,6 +362,7 @@ function lobby() {
 }
 // Personajes de la partida, para quien dirige: puede quitar los que no quiera antes de empezar.
 function review() {
+  for (const id of dropped) if (!room.cards.includes(id)) dropped.delete(id);          // ya quitados de la partida
   const left = room.cards.length - dropped.size;
   view(`<div class="panel"><h1>${t('Personajes de esta partida')}</h1><hr>
     <p>${t('Quita los que no quieras que salgan. Los alumnos no ven esta lista en sus móviles.')}</p>
