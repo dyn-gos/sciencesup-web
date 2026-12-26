@@ -134,14 +134,9 @@ details.letter { margin: .4rem 0; background: #fff; border-radius: .7rem; } deta
 #notice .btn { margin: .15rem .3rem; }
 
 /* Pantalla de clase: letra grande para proyectar */
-body.tv .container { max-width: 1500px; }
-body.tv .tvmain { font-size: clamp(1rem, 1.6vw, 1.6rem); }
 body.tv h1 { font-size: clamp(1.8rem, 4vw, 3.6rem); } body.tv .who { font-size: clamp(1.5rem, 3.5vw, 3.2rem); }
-body.tv .round-bar { font-size: 1.6rem; } body.tv .round-bar strong { font-size: 2.2rem; } body.tv .round-bar img { width: 3.2rem; height: 3.2rem; padding: .65rem; } body.tv .new-round p { font-size: 1.6rem; }
 body.tv .live #left { font-size: clamp(6rem, 20vh, 15rem); } body.tv #timer { max-width: 900px; height: 1.6rem; }
 body.tv .code { font-size: clamp(3rem, 8vw, 7rem); } body.tv #qr svg { width: min(38vh, 70vw); }
-body.tv .podium { --step: 32vh; max-width: 1200px; margin: .6rem auto; gap: 1rem; } body.tv .podium li { max-width: 24rem; } body.tv .podium img { width: 13vh; } body.tv .podium strong { font-size: clamp(1.2rem, 2.2vw, 2.4rem); } body.tv .podium i { font-size: 4vh; } body.tv .podium b { font-size: 9vh; } body.tv .podium small { font-size: 1.2rem; }
-body.tv .names { font-size: 1.25em; } body.tv .prev { max-width: 900px; margin: 1rem auto; }
 .tvlobby { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 2rem; align-items: center; }
 .board { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 1rem; margin: 1.5rem 0; }
 .board > div { padding: 1rem; text-align: center; color: var(--on); background: var(--c); border-radius: 1rem; overflow-wrap: anywhere; }
@@ -149,11 +144,40 @@ body.tv .names { font-size: 1.25em; } body.tv .prev { max-width: 900px; margin: 
 .board strong { display: block; font-size: clamp(1rem, 2vw, 2rem); } .board b { font: clamp(2.2rem, 5vw, 5rem)/1 "Lilita One", sans-serif; }
 .cards-review { list-style: none; padding: 0; margin: 0; } .cards-review li { display: flex; align-items: center; gap: .75rem; margin-bottom: .4rem; padding: .5rem .75rem; background: var(--paper); border-radius: .7rem; } .cards-review li > div { flex: 1; overflow-wrap: anywhere; } .cards-review .btn { flex: none; }
 .cards-review .out > div { opacity: .45; text-decoration: line-through; }
-/* Con los mandos de quien dirige, los puntos de los equipos tienen que caber sin desplazar la pantalla (proyector de 1280 × 720). */
-body.tv #actions .btn { padding: .3rem 1rem; font-size: 1.05rem; }
-@media (max-height: 850px) {
-  body.tv .live #left { font-size: clamp(4rem, 14vh, 8rem); } body.tv #timer { height: 1rem; } body.tv .live p, body.tv .tvmain > p { margin-top: .4rem !important; margin-bottom: .3rem; }
-  body.tv h1 { font-size: clamp(1.6rem, 3vw, 2.6rem); } body.tv .container { padding-top: .5rem; } body.tv .round-bar img { width: 2.5rem; height: 2.5rem; padding: .5rem; } body.tv .new-round { padding: .6rem 1rem; } body.tv .new-round h1 { font-size: 3.2rem; } body.tv .new-round p { font-size: 1.4rem; } body.tv .who { font-size: clamp(1.3rem, 2.6vw, 2.4rem); }
-  body.tv .podium { --step: 28vh; } body.tv .podium b { font-size: 7vh; } body.tv .podium i { font-size: 3.2vh; } body.tv .podium img { width: 10vh; } body.tv .names ~ .d-flex { margin: .3rem 0 !important; }
-  body.tv .board { margin: .7rem 0; } body.tv .board > div { padding: .4rem; } body.tv .board b { font-size: 3rem; } body.tv #qr svg { width: min(34vh, 70vw); }
+.tvcode { font-size: 1.3rem; } .tvcode strong { font: 1.6rem "Lilita One", sans-serif; letter-spacing: .06em; color: var(--brand); }
+@media (max-width: 899px) { .tvcode { display: none; } }
+
+/* Proyector: la pantalla se llena siempre y todo se mide en --u (1 % del alto en 16:9), así que se ve igual a 1280 × 720 y a 1920 × 1080.
+   Los mandos de quien dirige (--bar) le restan alto al contenido, pero nunca lo tapan. */
+@media (min-width: 900px) {
+  body.tv { --u: min(1vh, .5625vw); display: flex; flex-direction: column; min-height: 100vh; padding-bottom: var(--bar); }
+  body.tv:has(.round-bar) { --u: min(.88vh, .5625vw); }   /* la franja de la ronda le quita alto al resto */
+  body.tv #actions .btn { padding: .3rem 1rem; font-size: 1.05rem; }
+  body.tv .container { flex: 1; display: flex; flex-direction: column; gap: calc(var(--u) * 2.5); max-width: none; padding: calc(var(--u) * 2.5) calc(var(--u) * 4); }
+  body.tv .tvmain { flex: 1; min-height: 0; font-size: calc(var(--u) * 3.6); line-height: 1.2; } body.tv .tvmain p { margin: 0 !important; } body.tv .text-secondary { color: var(--ink) !important; }
+  body.tv .tvgame { display: grid; grid-template: "now title" auto "now side" 1fr / minmax(0, 1.35fr) minmax(0, 1fr); gap: calc(var(--u) * 2) calc(var(--u) * 4); }
+  body.tv .tvgame > h1 { grid-area: title; align-self: end; margin: 0; font-size: calc(var(--u) * 6.2); text-align: left; }
+  body.tv .tvmain .live { display: contents; }
+  body.tv .tvnow { grid-area: now; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: calc(var(--u) * 2); background: #fff; border: calc(var(--u) * 1.4) solid var(--c); border-radius: calc(var(--u) * 4); }
+  body.tv .who { font-size: calc(var(--u) * 6); line-height: 1.1; } body.tv .who strong { display: block; font: calc(var(--u) * 16)/1.05 "Lilita One", sans-serif; color: var(--ink); overflow-wrap: anywhere; } body.tv .who.long strong { font-size: calc(var(--u) * 8.5); } body.tv .who .dash { display: none; }
+  body.tv .tvnow:has(#left) .who { display: flex; flex-wrap: wrap; justify-content: center; align-items: baseline; gap: 0 calc(var(--u) * 2.5); } body.tv .tvnow:has(#left) .who strong { font-size: calc(var(--u) * 7); }
+  body.tv .tvnow .h2 { font-size: calc(var(--u) * 6); order: -1; } body.tv .live #left { font-size: calc(var(--u) * 31); line-height: 1; } body.tv:has(#actions:empty) #left { font-size: calc(var(--u) * 38); } body.tv .live #left.done { font-size: calc(var(--u) * 17); line-height: 1.25; }
+  body.tv #timer { width: 100%; max-width: none; margin: calc(var(--u) * 1) 0 0; height: calc(var(--u) * 3.2); border-radius: calc(var(--u) * 1.6); }
+  body.tv .tvside { grid-area: side; display: flex; flex-direction: column; justify-content: center; gap: calc(var(--u) * 2); text-align: left; } body.tv .tvside .h3 { font-size: calc(var(--u) * 5.5); } body.tv .tvside .h3 strong { font: calc(var(--u) * 15)/1 "Lilita One", sans-serif; color: var(--brand); }
+  body.tv .tvside .h4 { font-size: calc(var(--u) * 4); } body.tv .tvside .h4 strong { font-size: 1.5em; } body.tv .prev { max-width: none; margin: 0; padding: calc(var(--u) * 1.5) calc(var(--u) * 2.5); font-size: calc(var(--u) * 4); line-height: 1.2; border-left-width: calc(var(--u) * 1.2); } body.tv .prev .names { font-size: calc(var(--u) * 3.2); }
+  body.tv .board { gap: calc(var(--u) * 2.5); margin: 0; } body.tv .board > div { padding: calc(var(--u) * 1.4) calc(var(--u) * 1); border-radius: calc(var(--u) * 3); } body.tv .board > div.on { outline-width: calc(var(--u) * 1.1); }
+  body.tv .board strong { font-size: calc(var(--u) * 4.2); line-height: 1.15; } body.tv .board b { font-size: calc(var(--u) * 11); }
+  body.tv .tvend { display: flex; flex-direction: column; justify-content: center; align-items: center; } body.tv .tvend h1 { font-size: calc(var(--u) * 8.5); margin: 0; } body.tv .tvend .h5 { margin: 0; font-size: calc(var(--u) * 4); } body.tv .tvend .names { font-size: calc(var(--u) * 4); } body.tv .tvend .d-flex { margin: calc(var(--u) * 1) 0 0 !important; }
+  body.tv .tvmain:has(.tvlobby) { display: flex; }
+  body.tv .tvlobby { flex: 1; grid-template-columns: .85fr 1fr; gap: calc(var(--u) * 5); } body.tv .tvlobby h1 { margin: 0; font-size: calc(var(--u) * 7); } body.tv .code { font-size: calc(var(--u) * 17); } body.tv #qr svg { width: calc(var(--u) * 38); } body.tv:has(#actions:empty) #qr svg { width: calc(var(--u) * 46); } body.tv #qr + p { font-size: calc(var(--u) * 3.8); }
+  body.tv .tvlobby > .text-start { display: grid; grid-template-columns: 1fr 1fr; gap: calc(var(--u) * 2); align-self: stretch; align-content: stretch; } body.tv .roster { padding: calc(var(--u) * 1.5) calc(var(--u) * 2); background: #fff; border: 0; border-top: calc(var(--u) * 1.8) solid var(--c); border-radius: calc(var(--u) * 2); font-size: calc(var(--u) * 3.35); line-height: 1.25; } body.tv .roster .team { font-size: 1.25em; }
+  /* Ronda en curso, cambio de ronda y podio, en la misma medida. */
+  body.tv .round-bar { gap: calc(var(--u) * 2); padding: calc(var(--u) * .6) 1rem; font-size: calc(var(--u) * 3.4); } body.tv .round-bar strong { font-size: calc(var(--u) * 4.8); } body.tv .round-bar img { width: calc(var(--u) * 6.4); height: calc(var(--u) * 6.4); padding: calc(var(--u) * 1.3); }
+  body.tv .tvgame:has(> .new-round) { grid-template: "new new" auto "now side" 1fr / minmax(0, 1fr) minmax(0, 1.35fr); }
+  body.tv .new-round { grid-area: new; gap: calc(var(--u) * 4); margin: 0; padding: calc(var(--u) * 1.5) calc(var(--u) * 2); border-bottom-width: calc(var(--u) * 1.2); border-radius: calc(var(--u) * 3); }
+  body.tv .new-round img { width: calc(var(--u) * 15); height: calc(var(--u) * 15); padding: calc(var(--u) * 3); } body.tv .new-round p { font-size: calc(var(--u) * 3.6); } body.tv .new-round h1 { margin: 0; font-size: calc(var(--u) * 7.5); }
+  body.tv .tvgame:has(> .new-round) .who { font-size: calc(var(--u) * 4.5); text-align: center; } body.tv .tvgame:has(> .new-round) .who strong { font-size: calc(var(--u) * 8); }
+  body.tv .podium { --step: calc(var(--u) * 29); max-width: calc(var(--u) * 150); margin: calc(var(--u) * 1) auto; gap: calc(var(--u) * 2); width: 100%; border-bottom-width: calc(var(--u) * 1); }
+  body.tv .tvend h2 { margin-top: calc(var(--u) * 1) !important; } body.tv:has(#notice > div) .podium { --step: calc(var(--u) * 24); }   /* con un aviso arriba, escalones más bajos */
+  body.tv .podium li { max-width: calc(var(--u) * 36); } body.tv .podium img { width: calc(var(--u) * 10); } body.tv .podium strong { font-size: calc(var(--u) * 4); } body.tv .podium i { font-size: calc(var(--u) * 3); } body.tv .podium b { font-size: calc(var(--u) * 8); } body.tv .podium small { font-size: calc(var(--u) * 2.8); }
 }

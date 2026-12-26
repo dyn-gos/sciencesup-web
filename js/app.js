@@ -103,7 +103,7 @@ function header() {
   const inGame = room && (mySlot() || leading());
   const tool = (id, icon, label) => `<button class="tool" data-drawer="${id}" aria-expanded="${drawer === id}" aria-label="${label}" title="${label}">${icon}</button>`;
   paint('#top', `<nav><a class="logo" href="#/" aria-label="${t('Inicio')}"><img src="img/button.svg" alt="Science's Up!"></a>
-    ${inGame ? tool('scores', '★', t('Puntuaciones')) : ''}${inGame && isHost() ? tool('admin', '⚙', t('Administrar partida')) : ''}${tool('menu', '☰', t('Menú'))}</nav>
+    ${tv && room && started() ? `<span class="tvcode">${t('Código de partida')}: <strong>${code}</strong></span>` : ''}${inGame ? tool('scores', '★', t('Puntuaciones')) : ''}${tv ? `<button class="tool" data-act="full" aria-label="${t('Pantalla completa')}" title="${t('Pantalla completa')}">⛶</button>` : ''}${inGame && isHost() ? tool('admin', '⚙', t('Administrar partida')) : ''}${tool('menu', '☰', t('Menú'))}</nav>
     ${inGame || tv && room ? roundBar() : ''}${drawer ? `<div id="drawer">${{ menu, scores: scorePanel, admin }[drawer]()}</div>` : ''}`);
 }
 // Ronda en curso, siempre a la vista bajo la cabecera. `cut`: la ronda acaba de cambiar.
@@ -120,7 +120,7 @@ const menu = () => `<div class="links">
 const scorePanel = () => `<h2 class="h5">${t('Puntuaciones')}</h2>` + Object.entries(room.state.scores).map(([k, s]) => `<div>${teamTag(k.slice(1))}: <strong>${num(G.total(s))}</strong> ${t('puntos')}</div>`).join('');
 function people(manage) {
   if (room.cfg.led && !manage) return room.cfg.sizes.map((n, i) => { const names = G.allSlots(room.cfg.sizes).filter(k => G.parseSlot(k).team === i + 1).map(slotName).filter(Boolean);
-    return `<p class="roster">${teamTag(i + 1)} <small>(${names.length}/${n})</small><br>${names.map(esc).join(', ') || `<em>${t('Pendiente')}</em>`}</p>`; }).join('');
+    return `<p class="roster" style="--c:${COLORS[i]}">${teamTag(i + 1)} <small>(${names.length}/${n})</small><br>${names.map(esc).join(', ') || `<em>${t('Pendiente')}</em>`}</p>`; }).join('');
   return `<ul class="people">${G.allSlots(room.cfg.sizes).filter(k => !room.cfg.led || room.players?.[k]).map(k => {
     const p = room.players?.[k], s = G.parseSlot(k), away = p && awayFor(p.uid) > 0;
     return `<li><span class="dot ${p ? away ? 'away' : '' : 'off'}"></span><span>${teamTag(s.team)} · ${s.player}: ${p ? `<strong>${esc(p.name)}</strong>${p.uid === uid() ? ` (${t('tú')})` : ''}${p.uid === room.host ? ` · ${t('anfitrión')}` : ''}${away ? ` · <em>${t('sin conexión')}</em>` : ''}` : `<em>${t('Pendiente')}</em>`}</span>
@@ -151,7 +151,7 @@ setInterval(() => {
   const el = $('#left'), live = liveTurn();
   if (!el || !live) return;
   const ms = Math.max(0, live.ends - now());
-  el.textContent = ms ? Math.ceil(ms / 1000) : t('¡Tiempo!');
+  el.textContent = ms ? Math.ceil(ms / 1000) : t('¡Tiempo!'); el.classList.toggle('done', !ms);
   paintBar(ms);
 }, 250);
 
@@ -441,7 +441,9 @@ function intro(title, text, mine) {
     ${mine ? '' : `<p class="h5 mb-0">${t('Juega')} <strong>${esc(slotName(s.active) || t('Pendiente'))}</strong> · ${teamTag(act.team)}</p>`}</div>`);
   mine ? actions(btn(t('¡Sí! Empezar a jugar'), 'startTurn', 'success')) : actions();
 }
-const liveBox = () => { const l = liveTurn(); return l ? `<div class="live"><div id="left" role="timer">${Math.max(0, Math.ceil((l.ends - now()) / 1000)) || t('¡Tiempo!')}</div><div id="timer"><div></div></div><p class="h3 mt-3">${t('Aciertos')}: <strong>${l.hits}</strong> · ${num(l.score)} ${star}</p></div>` : ''; };
+const clockBox = l => `<div id="left" class="${l.ends > now() ? '' : 'done'}" role="timer">${Math.max(0, Math.ceil((l.ends - now()) / 1000)) || t('¡Tiempo!')}</div><div id="timer"><div></div></div>`;
+const hitsBox = l => `<p class="h3 mt-3">${t('Aciertos')}: <strong>${l.hits}</strong> · ${num(l.score)} ${star}</p>`;
+const liveBox = () => { const l = liveTurn(); return l ? `<div class="live">${clockBox(l)}${hitsBox(l)}</div>` : ''; };
 function waiting(same, act) {
   view(`<div class="text-center mt-3"><img class="big my-3" src="img/${same ? 'guessing' : 'playing'}.svg" alt="">
     <p class="h4"><strong>${esc(slotName(room.state.active) || t('Pendiente'))}</strong> · ${teamTag(act.team)} ${t('está jugando.')}</p><p class="h4">${t(same ? '¡Intenta acertar!' : '¡Presta atención!')}</p>${liveBox()}</div>`);
@@ -457,11 +459,13 @@ function tvScreen(lead = false) {
   else if (!started()) {
     main = `<div class="tvlobby"><div><h1>${t('¡Únete a la partida!')}</h1><p class="code">${code}</p><div id="qr">${qrSvg()}</div><p>${esc(location.host + location.pathname)}</p></div><div class="text-start">${people(false)}</div></div>`;
   } else {
-    const left = G.pending(room.cards, s).length - (liveTurn()?.hits || 0);
-    main = `${cut() ? newRound(s.round) : `<h1>${t(RULE[s.round][0])}</h1>`}<p class="who">${cut() ? `${t('Juega')} &nbsp;` : ''}${teamTag(act.team)} · <strong>${esc(slotName(s.active) || t('Pendiente'))}</strong></p>
-      ${s.phase === 'playing' ? liveBox() : `${cut() ? '' : `<p class="h2">${t('Le toca jugar')}</p>`}${summary()}`}${cut() ? '' : `<p class="h4 text-secondary mt-3">${t('Cartas por acertar en esta ronda')}: ${left}</p>`}`;
+    const live = liveTurn(), left = G.pending(room.cards, s).length - (live?.hits || 0), who = slotName(s.active) || t('Pendiente');
+    // En el proyector, dos columnas: a la izquierda quién juega y el tiempo; a la derecha la ronda y los aciertos.
+    main = `${cut() ? newRound(s.round) : `<h1>${t(RULE[s.round][0])}</h1>`}
+      <div class="tvnow" style="--c:${COLORS[act.team - 1]}"><p class="who ${who.length > 11 ? 'long' : ''}">${cut() ? `${t('Juega')} &nbsp;` : ''}${teamTag(act.team)} <span class="dash">·</span> <strong>${esc(who)}</strong></p>${live ? `<div class="live">${clockBox(live)}</div>` : s.phase === 'playing' || cut() ? '' : `<p class="h2">${t('Le toca jugar')}</p>`}</div>
+      <div class="tvside">${live ? `<div class="live">${hitsBox(live)}</div>` : s.phase === 'playing' ? '' : summary()}${cut() ? '' : `<p class="h4 text-secondary mt-3">${t('Cartas por acertar en esta ronda')}: <strong>${left}</strong></p>`}</div>`;
   }
-  view(`<div class="tvmain text-center">${main}</div>${started() && !end ? board : ''}${!tv ? `<p class="text-center">${tvLink()}</p>` : `<button class="btn btn-sm btn-outline-secondary full" data-act="full">⛶ ${t('Pantalla completa')}</button>`}`);
+  view(`<div class="tvmain text-center ${end ? 'tvend' : started() ? 'tvgame' : ''}">${main}</div>${started() && !end ? board : ''}${tv ? '' : `<p class="text-center">${tvLink()}</p>`}`);
   if (liveTurn()) paintBar(liveTurn().ends - now());
   if (end) cheer(win);
   if (!lead || gone) return actions();
