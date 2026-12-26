@@ -12,7 +12,7 @@ const LEVELS = { 1: 'Fácil', 2: 'Medio', 3: 'Difícil' };
 const LENGTHS = { 20: 'Corta', 30: 'Media', 40: 'Larga' };
 const SURVEY = 'https://docs.google.com/forms/d/e/1FAIpQLSdgBP06kB5640AgNvLoU3JQugltGGhyrKyqkNq7dn6XRGjsGA/viewform';
 const SOLO = 'solo';                                            // «código» de la partida en un solo móvil
-const COLORS = ['#227dac', '#d6409f', '#e08a00', '#2e8b57'];
+const COLORS = ['#206697', '#f47bd0', '#0fa89c', '#202327']; // distintos de los de los campos (app.css)
 const AWAY_MS = 21000;                                          // desconexión que permite relevar al anfitrión (las reglas piden 20 s)
 const TUTORIAL = 'https://view.genially.com/5e9b29026326780e1d0c850b';
 
@@ -439,7 +439,7 @@ function waiting(same, act) {
 /* ---------- pantalla de clase: solo mira, salvo en el navegador de quien dirige (`lead`), que tiene los mandos ---------- */
 function tvScreen(lead = false) {
   const s = room.state, act = G.parseSlot(s.active), end = s.phase === 'end', win = G.winners(s.scores);
-  const board = `<div class="board">${Object.entries(s.scores).map(([k, v]) => { const n = +k.slice(1); return `<div class="${!end && started() && n === act.team ? 'on' : ''}" style="--c:${COLORS[n - 1]}"><strong>${esc(teamName(n))}</strong><b>${num(G.total(v))}</b></div>`; }).join('')}</div>`;
+  const board = `<div class="board">${Object.entries(s.scores).map(([k, v]) => { const n = +k.slice(1); return `<div class="${!end && started() && n === act.team ? 'on' : ''}" style="--c:${COLORS[n - 1]};--on:${n === 2 || n === 3 ? COLORS[3] : '#fff'}"><strong>${esc(teamName(n))}</strong><b>${num(G.total(v))}</b></div>`; }).join('')}</div>`;
   let main;
   if (end) main = `<img class="big" src="img/win.svg" alt=""><h1>${winnerText(win)}</h1>${hardList()}${listBtns()}`;
   else if (!started()) {
@@ -466,12 +466,12 @@ function play() {
     view(`${head}<div class="text-center"><div style="font-size:5rem;line-height:1.4">${over === 'time' ? '⏱️' : '🎉'}</div><p class="h2">${t(over === 'time' ? '¡Se acabó el tiempo!' : 'No hay más cartas')}</p><p class="names">${cardList(won)}</p></div>${score}`);
     return actions(btn(t('Siguiente turno'), 'endTurn', 'success'));
   }
-  const who = `<div class="name">${esc(fullName(s))}</div>`;
-  const prize = s.z ? `<span class="badge text-bg-warning">${s.z === 'Abel' ? `${t('Premio')} Abel` : `${t('Nobel en')} ${t(s.z)}`} · ${esc(s.y)}</span>` : '<span></span>';
-  view(`${head}<button type="button" class="flip" data-act="clue"><span class="faces">
-    <span class="face front"><span class="what"></span><span class="who">${who}</span><span class="foot">${t(turn.freeClue ? 'Pista gratis: pulsa en la tarjeta' : 'Pista (vale ½ punto): pulsa en la tarjeta')}</span></span>
-    <span class="face back" aria-hidden="true"><span class="what">${esc(clueOf(s))}</span><span class="who">${who}<span class="h5 mt-2">${year(s.b)}–${s.d === '*' ? '' : year(s.d)} · ${t(FIELDS[s.c])}</span></span>
-    <span class="foot">${prize}<img src="img/flags/flag-${esc(s.p)}.png" width="32" height="24" alt=""></span></span></span></button>
+  const who = `<div class="name ${/[^\0-ÿłŠš]/.test(fullName(s)) ? 'ext' : ''}">${esc(fullName(s))}</div>`; // Lilita One no tiene č, ō…
+  const band = `<span class="band"><img src="img/field${s.c}.svg" width="40" height="40" alt="">${t(FIELDS[s.c])}</span>`;
+  const prize = s.z ? `<span class="badge text-bg-warning">${s.z === 'Abel' ? `${t('Premio')} Abel` : `${t('Nobel en')} ${t(s.z)}`} · ${esc(s.y)}</span>` : '';
+  view(`${head}<button type="button" class="flip c${s.c}" data-act="clue"><span class="faces">
+    <span class="face front">${band}<span class="who">${who}</span><span class="foot">${t(turn.freeClue ? 'Pista gratis: pulsa en la tarjeta' : 'Pista (vale ½ punto): pulsa en la tarjeta')}</span></span>
+    <span class="face back" aria-hidden="true">${band}<span class="what">${esc(clueOf(s))}</span><span class="foot">${who}<span class="facts"><img src="img/flags/flag-${esc(s.p)}.png" width="32" height="24" alt=""> ${year(s.b)}–${s.d === '*' ? '' : year(s.d)} ${prize}</span></span></span></span></button>
     <div id="timer"><div></div></div>${score}`);
   bar();
   actions(btn(t('Falta'), 'foul', 'danger'), btn(t('¡Pasar!'), 'pass', 'secondary', turn.canPass ? '' : 'disabled'), btn(t('¡Acertada!'), 'guessed', 'success'));

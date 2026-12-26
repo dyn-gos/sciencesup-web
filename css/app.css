@@ -1,8 +1,10 @@
 @font-face { font-family: "Titillium Web"; font-weight: 400; font-display: swap; src: url(../fonts/titillium-web-latin-400-normal.woff2) format("woff2"); }
 @font-face { font-family: "Titillium Web"; font-weight: 600; font-display: swap; src: url(../fonts/titillium-web-latin-600-normal.woff2) format("woff2"); }
 @font-face { font-family: "Titillium Web"; font-weight: 700; font-display: swap; src: url(../fonts/titillium-web-latin-700-normal.woff2) format("woff2"); }
+@font-face { font-family: "Titillium Web"; font-weight: 700; font-display: swap; src: url(../fonts/titillium-web-extra-700-normal.woff2) format("woff2"); unicode-range: U+100-24F, U+1E00-1EFF; }
 @font-face { font-family: "Homemade Apple"; font-display: swap; src: url(../fonts/homemade-apple-latin-400-normal.woff2) format("woff2"); }
 @font-face { font-family: "Lilita One"; font-display: swap; src: url(../fonts/lilita-one-latin-400-normal.woff2) format("woff2"); }
+@font-face { font-family: "Lilita One"; font-display: swap; src: url(../fonts/lilita-one-extra-400-normal.woff2) format("woff2"); unicode-range: U+100-24F, U+1E00-1EFF; }
 
 /* Colores del logo. --ink: azul oscuro para textos; --paper: fondo; --blush: rosa claro */
 :root { --brand: #227dac; --ink: #16465f; --pink: #ee75c4; --blush: #fbe0f2; --yellow: #ffbe00; --paper: #eef6fb; --bar: 0px; --bs-link-color-rgb: 27,101,140; --bs-link-hover-color-rgb: 22,70,95; }
@@ -55,15 +57,19 @@ header .tool[aria-expanded=true] { background: var(--blush); }
 .flip { display: block; width: 100%; max-width: 500px; margin: 1rem auto; padding: 0; border: 0; background: none; perspective: 1200px; color: inherit; }
 .flip .faces { display: grid; transition: transform .3s; transform-style: preserve-3d; }
 .flip.clue .faces { transform: rotateY(180deg); }
-.face { grid-area: 1/1; display: flex; flex-direction: column; min-height: 320px; background: #fff; border: 1px solid #0002; border-radius: .5rem; box-shadow: 0 .75rem 2rem #0003; backface-visibility: hidden; -webkit-backface-visibility: hidden; overflow: hidden; }
+.c1 { --field: #6a4bb0; } .c2 { --field: #c2322d; } .c3 { --field: #ffbe00; --on: #16465f; } .c4 { --field: #94551f; } .c5 { --field: #3f7d20; }
+.face { grid-area: 1/1; display: flex; flex-direction: column; min-height: 340px; background: linear-gradient(var(--field) 50px, #fff 0) border-box; border: 5px solid var(--field); border-radius: 1.3rem; box-shadow: 0 .6rem 1.6rem #16465f33; backface-visibility: hidden; -webkit-backface-visibility: hidden; overflow: hidden; }
 .face.back { transform: rotateY(180deg); }
-.face .what { min-height: 4em; padding: .75rem 1rem 0; font-weight: 600; }
-.face .who { position: relative; flex: 1; display: grid; place-content: center; padding: .5rem 1rem; }
-.face .who::before { content: ""; position: absolute; inset: 0 0 15%; background: url(../img/Logo.webp) center/contain no-repeat; filter: blur(3px) opacity(20%); }
-.face .who > * { position: relative; }
-.face .name { font-size: clamp(1.7rem, 8vw, 2.5rem); font-weight: 600; line-height: 1.15; overflow-wrap: anywhere; }
-.face .foot { display: flex; justify-content: space-between; align-items: center; min-height: 3em; padding: .5rem 1rem; color: #555; }
-.face.front .foot { justify-content: center; }
+.face .band { display: flex; align-items: center; gap: .7rem; padding: .45rem .8rem .65rem; background: var(--field); color: var(--on, #fff); font: 1.35rem "Lilita One", sans-serif; }
+.face .band img { box-sizing: content-box; padding: 5px; border-radius: 50%; background: #fff; }
+.face .who, .face .what { flex: 1; display: grid; place-content: center; padding: 1rem; }
+.face .what { font-size: clamp(1.3rem, 6vw, 1.6rem); font-weight: 600; line-height: 1.25; text-wrap: balance; }
+.face .name { color: var(--ink); font: clamp(2.1rem, 10.5vw, 3.1rem)/1.08 "Lilita One", sans-serif; overflow-wrap: anywhere; text-wrap: balance; }
+.face .name.ext { font-family: "Titillium Web", sans-serif; font-weight: 700; }
+.face .foot { padding: .7rem 1rem; color: #555; }
+.face.back .foot { border-top: 2px dashed #16465f33; } .face.back .name { font-size: 1.3rem; }
+@media (max-height: 640px) { .face { min-height: 270px; } .face .who, .face .what { padding: .6rem; } .face .what { font-size: 1.15rem; } }
+.face .facts { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: .3rem .6rem; margin-top: .4rem; font-size: 1.1rem; }
 #timer { max-width: 500px; height: 1.1rem; margin: auto; background: #e9ecef; border-radius: .5rem; overflow: hidden; }
 #timer div { height: 100%; width: 100%; background: #198754; transition: width .25s linear; }
 #timer div.mid { background: #ffc107; } #timer div.low { background: #dc3545; }
@@ -111,8 +117,8 @@ body.tv .code { font-size: clamp(3rem, 8vw, 7rem); } body.tv #qr svg { width: mi
 body.tv .big { width: min(9em, 22vh); } body.tv .prev { max-width: 900px; margin: 1rem auto; }
 .tvlobby { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 2rem; align-items: center; }
 .board { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 1rem; margin: 1.5rem 0; }
-.board > div { padding: 1rem; text-align: center; color: #fff; background: linear-gradient(#0005, #0005) var(--c); border-radius: 1rem; opacity: .85; overflow-wrap: anywhere; }
-.board > div.on { opacity: 1; outline: 5px solid #ffc107; }
+.board > div { padding: 1rem; text-align: center; color: var(--on); background: var(--c); border-radius: 1rem; overflow-wrap: anywhere; }
+.board > div.on { outline: 5px solid #ffc107; }
 .board strong { display: block; font-size: clamp(1rem, 2vw, 2rem); } .board b { font: clamp(2.2rem, 5vw, 5rem)/1 "Lilita One", sans-serif; }
 .cards-review { list-style: none; padding: 0; margin: 0; } .cards-review li { display: flex; align-items: center; gap: .75rem; margin-bottom: .4rem; padding: .5rem .75rem; background: var(--paper); border-radius: .7rem; } .cards-review li > div { flex: 1; overflow-wrap: anywhere; } .cards-review .btn { flex: none; }
 .cards-review .out > div { opacity: .45; text-decoration: line-through; }
