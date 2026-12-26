@@ -93,7 +93,7 @@ function people(manage) {
   }).join('')}</ul>`;
 }
 const started = () => solo() || room.state.started || room.state.turn > 0 || room.state.phase !== 'ready' || !room.cfg.led && everyone();
-const tvLink = () => `<a class="btn btn-outline-primary" target="_blank" rel="noopener" href="#/tv/${code}">📺 ${t('Pantalla de clase')}</a>`;
+const tvLink = () => !room.cfg.led ? '' : `<a class="btn btn-outline-primary" target="_blank" rel="noopener" href="#/tv/${code}">📺 ${t('Pantalla de clase')}</a>`;
 const admin = () => solo() ? `<p>${t('Partida en un solo móvil')}</p><button class="btn btn-danger" data-act="close">${t('Terminar partida')}</button>` : `<p class="mb-1">${t('Código de partida')}: <strong>${code}</strong></p>${people(true)}
   <p class="alert alert-info mt-2 py-2">${t('Libera a un jugador si cierra la partida o cambia de móvil: podrá volver a entrar con el mismo código.')}</p>
   ${started() && room.state.phase !== 'end' ? `<p class="mb-1">${t('Pasa el turno si quien debe jugar no responde. Los aciertos de ese turno no se cuentan.')}</p><button class="btn btn-warning" data-act="skip">${t('Pasar turno')}</button>` : ''}
@@ -190,7 +190,7 @@ function join(error) {
   view(`${error ? `<div class="alert alert-danger" role="alert">${error}</div>` : ''}<div class="panel"><h1>${t('Entrar a una partida')}</h1><hr>
     <label for="code">${t('Introduce el código de partida')} <span class="text-secondary">${t('(6 cifras)')}</span></label>
     <input class="form-control form-control-lg text-center code" id="code" inputmode="numeric" maxlength="6" autocomplete="off">
-    <p class="text-center mt-4 mb-0"><button type="button" class="btn btn-outline-primary" data-act="enterTv">📺 ${t('Abrir como pantalla de clase')}</button><br><small class="text-secondary">${t('Para proyectar el marcador y el tiempo, sin jugar.')}</small></p></div>`);
+    <p class="text-center mt-4 mb-0"><button type="button" class="btn btn-outline-primary" data-act="enterTv">📺 ${t('Abrir como pantalla de clase')}</button><br><small class="text-secondary">${t('Para proyectar el marcador y el tiempo de una partida en modo clase.')}</small></p></div>`);
   actions(link(t('Volver'), '#/', 'secondary'), btn(t('Entrar'), 'enter', 'success'));
 }
 function rules() {
@@ -274,6 +274,7 @@ function openRoom(c, asTv = false) {
       if (room?.state.phase !== 'end') endedByHost();          // el marcador final se conserva aunque se borre la partida
       return;
     }
+    if (tv && !r.cfg.led) { closeRoom(); history.replaceState(null, '', '#/join'); header(); return join(t('La pantalla de clase solo funciona con partidas creadas en modo clase.')); }
     const wasIn = room && mySlot();
     room = r; first = false;
     const me = mySlot(), lead = leading();
@@ -352,7 +353,7 @@ function lobby() {
     <div class="d-flex flex-wrap gap-2 justify-content-center mb-3"><a class="btn btn-success" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(`${t("Únete a la partida de Science's Up:")} ${shareUrl()}`)}"><img src="img/whatsapp_icon.svg" width="22" alt=""> WhatsApp</a>
     ${navigator.share ? `<button class="btn btn-secondary" data-act="share">${t('Compartir')}</button>` : ''}<button class="btn btn-secondary" data-act="copy">${t('Copiar enlace')}</button></div>
     <div class="text-start bg-white rounded p-3">${room.cfg.led ? `<p class="fw-bold mb-1">${t('Jugadores')}: ${present().length}/${Object.keys(room.slots).length}</p>` : ''}${people(isHost())}</div>
-    <p class="alert alert-warning mt-3 mb-0">${room.cfg.led ? t(isHost() ? 'Cuando haya entrado toda la clase, pulsa «Empezar ya». Quien llegue tarde podrá entrar con el mismo código.' : 'La partida empezará cuando lo indique quien la dirige.') : t('Aún faltan jugadores por entrar en la partida. La partida empezará cuando hayan entrado todos.')} ${isHost() && !room.cfg.led ? t('Si no va a venir nadie más, puedes empezar ya.') : ''}</p>${isHost() ? `<p class="mt-3 mb-0">${tvLink()}</p>` : ''}</div>`);
+    <p class="alert alert-warning mt-3 mb-0">${room.cfg.led ? t(isHost() ? 'Cuando haya entrado toda la clase, pulsa «Empezar ya». Quien llegue tarde podrá entrar con el mismo código.' : 'La partida empezará cuando lo indique quien la dirige.') : t('Aún faltan jugadores por entrar en la partida. La partida empezará cuando hayan entrado todos.')} ${isHost() && !room.cfg.led ? t('Si no va a venir nadie más, puedes empezar ya.') : ''}</p>${leading() ? `<p class="mt-3 mb-0">${tvLink()}</p>` : ''}</div>`);
   actions(...isHost() ? [btn(t('Cancelar partida'), 'close', 'danger'), btn(t('Empezar ya'), 'begin', 'success')] : [btn(t('Salir'), 'leave', 'danger')]);
 }
 const TITLES = { 1: 'Ronda 1. Describir', 2: 'Ronda 2. Sintetizar', 3: 'Ronda 3. Replicar' };
