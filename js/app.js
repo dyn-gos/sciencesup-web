@@ -471,28 +471,36 @@ function tvScreen(lead = false) {
 const year = y => /^-\d/.test(y) ? `${y.slice(1)} ${t('a. C.')}` : y;
 function play() {
   const s = byId.get(turn.current), over = turn.over;
+  // Barra y segundos encima de la carta: en un móvil pequeño, debajo la tapaban los botones. La ronda se ve en la franja; el h1 es para lectores de pantalla.
+  const head = `<h1 class="visually-hidden">${t('Ronda')} ${turn.round}</h1>${over ? '' : `<div class="clock"><div id="timer"><div></div></div><b id="secs" role="timer">${secondsLeft(turn.endsAt - now())}</b></div>`}`;
   const score = `<p class="h4 text-center mt-3" aria-live="polite">${t('Has conseguido:')} <span id="score">${num(turn.score)}</span> ${star}</p>
     <p class="text-center"><button type="button" class="btn btn-outline-secondary" data-act="undo" ${turn.canUndo ? '' : 'disabled'}>↩ ${t('Deshacer')}</button></p>`;
   if (over) {
     const won = Object.fromEntries(Object.entries(turn.points).map(([k, p]) => ['c' + k, p]));
-    view(`<div class="text-center"><div style="font-size:5rem;line-height:1.4">${over === 'time' ? '⏱️' : '🎉'}</div><p class="h2">${t(over === 'time' ? '¡Se acabó el tiempo!' : 'No hay más cartas')}</p><p class="names">${cardList(won)}</p></div>${score}`);
+    view(`${head}<div class="text-center"><div style="font-size:5rem;line-height:1.4">${over === 'time' ? '⏱️' : '🎉'}</div><p class="h2">${t(over === 'time' ? '¡Se acabó el tiempo!' : 'No hay más cartas')}</p><p class="names">${cardList(won)}</p></div>${score}`);
     return actions(btn(t('Siguiente turno'), 'endTurn', 'success'));
   }
   const who = `<div class="name ${/[^\0-ÿłŠš]/.test(fullName(s)) ? 'ext' : ''}">${esc(fullName(s))}</div>`; // Lilita One no tiene č, ō…
   const band = `<span class="band"><img src="img/field${s.c}.svg" width="40" height="40" alt="">${t(FIELDS[s.c])}</span>`;
   const prize = s.z ? `<span class="badge text-bg-warning">${s.z === 'Abel' ? `${t('Premio')} Abel` : `${t('Nobel en')} ${t(s.z)}`} · ${esc(s.y)}</span>` : '';
-  view(`<button type="button" class="flip c${s.c}" data-act="clue"><span class="faces">
+  view(`${head}<button type="button" class="flip c${s.c}" data-act="clue"><span class="faces">
     <span class="face front">${band}<span class="who">${who}</span><span class="foot">${t(turn.freeClue ? 'Pista gratis: pulsa en la tarjeta' : 'Pista (vale ½ punto): pulsa en la tarjeta')}</span></span>
-    <span class="face back" aria-hidden="true">${band}<span class="what">${esc(clueOf(s))}</span><span class="foot">${who}<span class="facts"><img src="img/flags/flag-${esc(s.p)}.png" width="32" height="24" alt=""> ${year(s.b)}–${s.d === '*' ? '' : year(s.d)} ${prize}</span></span></span></span></button>
-    <div id="timer"><div></div></div>${score}`);
+    <span class="face back" aria-hidden="true">${band}<span class="what">${esc(clueOf(s))}</span><span class="foot">${who}<span class="facts"><img src="img/flags/flag-${esc(s.p)}.png" width="32" height="24" alt=""> ${year(s.b)}–${s.d === '*' ? '' : year(s.d)} ${prize}</span></span></span></span></button>${score}`);
   bar();
   actions(btn(t('Falta'), 'foul', 'danger'), btn(t('¡Pasar!'), 'pass', 'secondary', turn.canPass ? '' : 'disabled'), btn(t('¡Acertada!'), 'guessed', 'success'));
 }
 const bar = () => turn && paintBar(turn.endsAt - now());
+const LAST = 5;                                                  // segundos finales, con aviso
+const secondsLeft = ms => Math.max(0, Math.ceil(ms / 1000));
 function paintBar(ms) {
   const el = $('#timer div'); if (!el) return;
   const p = Math.min(100, Math.max(0, ms / ((room?.cfg.seconds || G.TURN_SECONDS) * 1000) * 100));
   el.style.width = p + '%'; el.className = p < 25 ? 'low' : p < 50 ? 'mid' : '';
+  const n = secondsLeft(ms), secs = $('#secs');
+  for (const x of [secs, $('#left')]) x?.classList.toggle('last', n > 0 && n <= LAST);
+  if (!secs || secs.textContent === String(n)) return;
+  secs.textContent = n;
+  if (n > 0 && n <= LAST) sound.tick();
 }
 // Los demás ven la cuenta atrás y los aciertos. Si falla la red no pasa nada: el turno se guarda al terminar.
 const showLive = () => { if (turn && !solo()) store.setLive(code, { turn: turn.turn, ends: turn.endsAt, score: turn.score, hits: turn.hits }).catch(e => console.warn('Turno en directo:', e.message)); };
@@ -510,7 +518,7 @@ function runTurn() {
   sound.music();
   timer = setInterval(() => { bar(); if (turn.tick(now())) turnOver(); }, 250);
 }
-function turnOver() { clearInterval(timer); sound.stop(); sound.end(); saveTurn(); play(); }
+function turnOver() { clearInterval(timer); sound.stop(); sound.end(); if (turn.over === 'time') navigator.vibrate?.(400); saveTurn(); play(); }
 function stopTurn(clear = true) { clearInterval(timer); sound.stop(); turn = null; if (clear && code) sessionStorage.removeItem('turn:' + code); }
 const winnerText = win => win.length > 1 ? t('¡Empate!') : t('¡Gana {team}!', { team: esc(teamName(win[0])) });
 // Podio: quien gana, en el centro. Los equipos empatados comparten escalón.

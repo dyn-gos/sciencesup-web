@@ -15,6 +15,7 @@ export const sound = {
   ok() { note(784, 0, .1, .12); note(1047, .09, .18, .12); },
   pass() { note(330, 0, .12, .1, 'square'); note(247, .1, .18, .1, 'square'); },
   foul() { note(165, 0, .3, .14, 'sawtooth'); },
+  tick() { note(988, 0, .07, .1); },
   turn() { [659, 880, 659, 880].forEach((f, i) => note(f, i * .14, .16, .14)); },
   end() { [523, 659, 784, 1047].forEach((f, i) => note(f, i * .12, .3, .12)); },
   music() {

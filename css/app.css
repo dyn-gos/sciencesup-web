@@ -68,8 +68,12 @@ header .tool[aria-expanded=true] { background: var(--blush); }
 .face .name.ext { font-family: "Titillium Web", sans-serif; font-weight: 700; }
 .face .foot { padding: .7rem 1rem; color: #555; }
 .face.back .foot { border-top: 2px dashed #16465f33; } .face.back .name { font-size: 1.3rem; }
-@media (max-height: 640px) { .face { min-height: 270px; } .face .who, .face .what { padding: .6rem; } .face .what { font-size: 1.15rem; } }
+@media (max-height: 640px) { .clock { margin: -.5rem auto .4rem; } .clock + .flip { margin-bottom: .6rem; } .flip + p { margin-top: 0 !important; } .face { min-height: 262px; } .face .who, .face .what { padding: .6rem; } .face .what { font-size: 1.15rem; } }
 .face .facts { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: .3rem .6rem; margin-top: .4rem; font-size: 1.1rem; }
+/* Tiempo de quien juega. La cifra ocupa siempre lo mismo para que la barra no se mueva. */
+.clock { display: flex; align-items: center; justify-content: center; gap: .7rem; max-width: 500px; margin: 0 auto .6rem; } .clock #timer { flex: 1; margin: 0; }
+#secs { min-width: 2.9rem; padding: .1rem .4rem; background: #fff; color: var(--ink); border-radius: .7rem; font: 1.9rem/1.2 "Lilita One", sans-serif; text-align: center; }
+#secs.last { background: #b02a37; color: #fff; } .live #left.last { color: #b02a37; }
 #timer { max-width: 500px; height: 1.1rem; margin: auto; background: #e9ecef; border-radius: .5rem; overflow: hidden; }
 #timer div { height: 100%; width: 100%; background: #198754; transition: width .25s linear; }
 #timer div.mid { background: #ffc107; } #timer div.low { background: #dc3545; }
