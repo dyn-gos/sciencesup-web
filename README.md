@@ -50,7 +50,8 @@ se borran al crear una nueva.
 - **Modo clase** (`cfg.led`): quien crea la partida la dirige sin ocupar puesto. Hasta 4 equipos de 8 (`CLASS_TEAM`). La partida
   empieza cuando lo indica, y ningún jugador puede tomar el relevo: solo se dirige desde el dispositivo que la creó.
 - **Un solo móvil**: la partida se guarda en el propio aparato y funciona sin internet.
-- **Pantalla de clase** (`#/tv/CÓDIGO`): marcador, tiempo y turno para proyectar; solo mira y solo en el modo clase.
+- **Pantalla de clase** (`#/tv/CÓDIGO`): marcador, tiempo y turno para proyectar, solo en el modo clase. En el navegador que creó
+  la partida tiene los mandos (empezar, pasar turno, liberar puestos, revancha, terminar); en los demás solo mira.
 
 La pista es gratis en la primera ronda; en las demás, el acierto con pista vale medio punto.
 

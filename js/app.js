@@ -36,8 +36,8 @@ const db = () => solo() ? local : store;
 const uid = () => db()?.uid;
 const now = () => (db() || local).now();
 const mySlot = () => tv ? undefined : solo() ? room?.state.active : Object.entries(room?.players || {}).find(([, p]) => p.uid === uid())?.[0];
-const isHost = () => !tv && (solo() || room?.host === uid());
-const leading = () => !tv && !solo() && !!room?.cfg.led && isHost() && !mySlot();     // modo clase: dirige sin jugar
+const isHost = () => solo() || room?.host === uid();
+const leading = () => !solo() && !!room?.cfg.led && isHost() && !mySlot();     // modo clase: dirige sin jugar, también desde la pantalla de clase
 const present = () => Object.keys(room.players || {});
 const awayFor = id => { const o = room?.online?.[id]; return o?.off > 0 ? now() - o.off : 0; };
 const teamName = n => room?.cfg.names?.[n - 1] || `${t('Equipo')} ${n}`;
@@ -93,7 +93,7 @@ function people(manage) {
   }).join('')}</ul>`;
 }
 const started = () => solo() || room.state.started || room.state.turn > 0 || room.state.phase !== 'ready' || !room.cfg.led && everyone();
-const tvLink = () => !room.cfg.led ? '' : `<a class="btn btn-outline-primary" target="_blank" rel="noopener" href="#/tv/${code}">📺 ${t('Pantalla de clase')}</a>`;
+const tvLink = () => !room.cfg.led || tv ? '' : `<a class="btn btn-outline-primary" target="_blank" rel="noopener" href="#/tv/${code}">📺 ${t('Pantalla de clase')}</a>`;
 const admin = () => solo() ? `<p>${t('Partida en un solo móvil')}</p><button class="btn btn-danger" data-act="close">${t('Terminar partida')}</button>` : `<p class="mb-1">${t('Código de partida')}: <strong>${code}</strong></p>${people(true)}
   <p class="alert alert-info mt-2 py-2">${t('Libera a un jugador si cierra la partida o cambia de móvil: podrá volver a entrar con el mismo código.')}</p>
   ${started() && room.state.phase !== 'end' ? `<p class="mb-1">${t('Pasa el turno si quien debe jugar no responde. Los aciertos de ese turno no se cuentan.')}</p><button class="btn btn-warning" data-act="skip">${t('Pasar turno')}</button>` : ''}
@@ -316,7 +316,7 @@ function alertTurn(mine) {
 function game() {
   if (!room) return;
   header();
-  if (tv) return tvScreen();
+  if (tv) return tvScreen(leading());
   const me = mySlot(), s = room.state;
   if (leading()) return s.phase === 'end' ? (localStorage.removeItem('last'), scoreboard(true)) : started() ? tvScreen(true) : lobby();
   if (!me) return joinRoom();
@@ -384,7 +384,7 @@ function waiting(same, act) {
   if (liveTurn()) paintBar(liveTurn().ends - now());
   actions();
 }
-/* ---------- pantalla de clase (solo mira) y mando de quien dirige (`lead`) ---------- */
+/* ---------- pantalla de clase: solo mira, salvo en el navegador de quien dirige (`lead`), que tiene los mandos ---------- */
 function tvScreen(lead = false) {
   const s = room.state, act = G.parseSlot(s.active), end = s.phase === 'end', win = G.winners(s.scores);
   const board = `<div class="board">${Object.entries(s.scores).map(([k, v]) => { const n = +k.slice(1); return `<div class="${!end && started() && n === act.team ? 'on' : ''}" style="--c:${COLORS[n - 1]}"><strong>${esc(teamName(n))}</strong><b>${num(G.total(v))}</b></div>`; }).join('')}</div>`;
@@ -398,9 +398,11 @@ function tvScreen(lead = false) {
     main = `<h1>${t(TITLES[s.round])}</h1><p class="who">${teamTag(act.team)} · <strong>${esc(slotName(s.active) || t('Pendiente'))}</strong></p>
       ${s.phase === 'playing' ? liveBox() : `<p class="h2">${t('Le toca jugar')}</p>${summary()}`}<p class="h4 text-secondary mt-3">${t('Cartas por acertar en esta ronda')}: ${left}</p>`;
   }
-  view(`<div class="tvmain text-center">${main}</div>${started() ? board : ''}${lead ? `<p class="text-center">${tvLink()}</p>` : `<button class="btn btn-sm btn-outline-secondary full" data-act="full">⛶ ${t('Pantalla completa')}</button>`}`);
+  view(`<div class="tvmain text-center">${main}</div>${started() ? board : ''}${!tv ? `<p class="text-center">${tvLink()}</p>` : `<button class="btn btn-sm btn-outline-secondary full" data-act="full">⛶ ${t('Pantalla completa')}</button>`}`);
   if (liveTurn()) paintBar(liveTurn().ends - now());
-  lead ? actions(btn(t('Pasar turno'), 'skip', 'warning')) : actions();
+  if (!lead || gone) return actions();
+  actions(...end ? [btn(t('Terminar partida'), 'finish', 'secondary'), btn(t('¡Revancha!'), 'rematch', 'success')]
+    : started() ? [btn(t('Pasar turno'), 'skip', 'warning')] : [btn(t('Cancelar partida'), 'close', 'danger'), btn(t('Empezar ya'), 'begin', 'success')]);
 }
 const year = y => /^-\d/.test(y) ? `${y.slice(1)} ${t('a. C.')}` : y;
 function play() {

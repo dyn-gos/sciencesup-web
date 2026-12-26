@@ -104,3 +104,10 @@ body.tv .big { width: min(9em, 22vh); } body.tv .prev { max-width: 900px; margin
 .board > div { padding: 1rem; text-align: center; color: #fff; background: linear-gradient(#0005, #0005) var(--c); border-radius: .6rem; opacity: .85; overflow-wrap: anywhere; }
 .board > div.on { opacity: 1; outline: 5px solid #ffc107; }
 .board strong { display: block; font-size: clamp(1rem, 2vw, 2rem); } .board b { font: clamp(2.2rem, 5vw, 5rem)/1 "Lilita One", sans-serif; }
+/* Con los mandos de quien dirige, los puntos de los equipos tienen que caber sin desplazar la pantalla (proyector de 1280 × 720). */
+body.tv #actions .btn { padding: .3rem 1rem; font-size: 1.05rem; }
+@media (max-height: 850px) {
+  body.tv .live #left { font-size: clamp(4rem, 14vh, 8rem); } body.tv #timer { height: 1rem; } body.tv .live p, body.tv .tvmain > p { margin-top: .4rem !important; margin-bottom: .3rem; }
+  body.tv h1 { font-size: clamp(1.6rem, 3vw, 2.6rem); } body.tv .who { font-size: clamp(1.3rem, 2.6vw, 2.4rem); }
+  body.tv .board { margin: .7rem 0; } body.tv .board > div { padding: .4rem; } body.tv .board b { font-size: 3rem; } body.tv #qr svg { width: min(34vh, 70vw); }
+}

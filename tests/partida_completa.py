@@ -164,6 +164,8 @@ def classroom(b, n=30):
     boss.click('label[for=duration20]'); shot(boss, 'es-50-clase-crear'); boss.click('[data-act=toConfirm]'); shot(boss, 'es-51-clase-confirmar'); boss.click('[data-act=createRoom]')
     boss.wait_for_selector('.code'); code = boss.inner_text('.code'); assert boss.locator('a[href*="#/tv/"]').count() == 1; boss.click('[data-act=begin]'); assert 'Falta gente' in boss.inner_text('dialog'); boss.click('dialog button')
     tv = page(ctx, 'tv'); tv.set_viewport_size({'width': 1280, 'height': 720}); tv.goto(URL + '#/tv/' + code); tv.wait_for_selector('.tvlobby')
+    pc = page(ctx, 'pc'); pc.set_viewport_size({'width': 1280, 'height': 720}); pc.goto(URL); me = boss.evaluate('[sessionStorage.uid, sessionStorage.UID]')     # pantalla de clase en el navegador de quien dirige
+    pc.evaluate('([a, b]) => { a && (sessionStorage.uid = a); b && (sessionStorage.UID = b); }', me); pc.goto(URL + '?pc#/tv/' + code); pc.wait_for_selector('.tvlobby')
     kids = []
     for i in range(n):
         p = page(ctx, f'alumno{i}'); p.clock.install(); p.goto(URL + '#/p/' + code); p.wait_for_selector('.teams'); p.fill('#name', f'Alumno {i+1}'); kids.append(p)
@@ -175,7 +177,8 @@ def classroom(b, n=30):
     for p in kids: p.wait_for_selector('.code')
     boss.wait_for_function(f"document.querySelectorAll('.people li').length === {n}"); boss.bring_to_front(); shot(boss, 'es-53-clase-espera'); shot(tv, 'es-54-clase-tv'); shot(kids[1], 'es-55-clase-alumno')
     assert not any(p.locator('[data-act=begin], [data-act=claim], [data-drawer=admin]').count() for p in kids)
-    boss.click('[data-act=begin]'); boss.click('dialog .btn-success'); who = set(); turns = 0; players = {i: p for i, p in enumerate(kids)}
+    shot(pc, 'es-60-pc-espera'); assert not tv.locator('[data-act=begin], [data-act=close], [data-drawer=admin]').count()
+    pc.click('[data-act=begin]'); pc.click('dialog .btn-success'); who = set(); turns = 0; players = {i: p for i, p in enumerate(kids)}
     while found := find_active(players):
         i, cur = found; turns += 1; who.add(i); assert turns < 200; r = cur.locator('.round-icon').get_attribute('src')[-5]
         assert boss.locator('.board').count() and not boss.locator('[data-act=startTurn]').count()
@@ -184,10 +187,15 @@ def classroom(b, n=30):
             shot(cur, 'es-56-clase-carta'); assert 'gratis' in cur.inner_text('.face.front .foot'); cur.click('.flip'); cur.click('[data-act=guessed]'); assert cur.inner_text('#score') == '1', 'pista gratis'
             boss.bring_to_front(); boss.wait_for_function("document.querySelector('.live p strong')?.textContent === '1'"); shot(boss, 'es-57-clase-dirigir'); tv.wait_for_function("document.querySelector('.live p strong')?.textContent === '1'"); assert boss.locator('a[href*="#/tv/"]').count() == 1
         if turns == 2: boss.reload(); boss.wait_for_selector('.board'); boss.click('#actions [data-act=skip]'); boss.click('dialog .btn-danger'); cur.wait_for_function("!document.querySelector('.flip')"); continue
+        if turns == 3:       # la pantalla de clase de quien dirige también pasa el turno y administra; la de los demás, no
+            pc.wait_for_selector('.live'); shot(pc, 'es-61-pc-turno'); assert pc.evaluate("document.querySelector('.board').getBoundingClientRect().bottom <= document.querySelector('#actions').getBoundingClientRect().top"), 'los mandos tapan los puntos'; assert not tv.locator('#actions button, [data-drawer=admin]').count()
+            pc.click('[data-drawer=admin]'); assert pc.locator('#drawer [data-act=release]').count() == n and not pc.locator('a[href*="#/tv/"]').count(); pc.click('[data-drawer=admin]')
+            pc.click('#actions [data-act=skip]'); pc.click('dialog .btn-danger'); cur.wait_for_function("!document.querySelector('.flip')"); continue
         turn(cur, r, 2)
         if cur.locator('.flip').count(): cur.clock.fast_forward(31000)
         cur.click('[data-act=endTurn]'); cur.wait_for_function("!document.querySelector('[data-act=endTurn]')")
-    boss.wait_for_selector('[data-act=rematch]'); shot(boss, 'es-58-clase-final'); shot(tv, 'es-59-clase-tv-final'); assert '¡Gana' in tv.inner_text('h1') or 'Empate' in tv.inner_text('h1'); boss.click('[data-act=rematch]'); boss.wait_for_selector('.board'); boss.click('[data-drawer=admin]'); boss.click('#drawer [data-act=close]'); boss.click('dialog .btn-danger'); boss.wait_for_selector('a[href="#/create"]')
+    pc.wait_for_selector('[data-act=rematch]'); shot(pc, 'es-62-pc-final'); assert not tv.locator('#actions button').count()
+    boss.wait_for_selector('[data-act=rematch]'); shot(boss, 'es-58-clase-final'); shot(tv, 'es-59-clase-tv-final'); assert '¡Gana' in tv.inner_text('h1') or 'Empate' in tv.inner_text('h1'); pc.click('[data-act=rematch]'); boss.wait_for_selector('.board'); boss.click('[data-drawer=admin]'); boss.click('#drawer [data-act=close]'); boss.click('dialog .btn-danger'); boss.wait_for_selector('a[href="#/create"]')
     assert not boss.locator('#resume a').count(); print(f'OK modo clase con {n} alumnos, turnos={turns}, han jugado {len(who)}'); ctx.close()
 with sync_playwright() as pw:
     b = pw.chromium.launch(executable_path='/usr/bin/google-chrome', args=['--disable-background-timer-throttling', '--disable-renderer-backgrounding', '--disable-backgrounding-occluded-windows', '--mute-audio'])
