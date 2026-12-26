@@ -131,7 +131,7 @@ details.letter { margin: .4rem 0; background: #fff; border-radius: .7rem; } deta
 .teams button[aria-pressed=true] { border-color: var(--c); box-shadow: 0 0 0 3px var(--c); }
 .teams button:disabled { opacity: .45; }
 .pick .ico { display: block; padding: .4rem 0 0; font-size: 1.7rem; line-height: 1.2; font-weight: 700; color: var(--brand); }
-.picks.wide .pick { width: 45%; max-width: 220px; } .picks.wide label { font-size: 1rem; }
+.picks.wide .pick { width: 45%; max-width: 220px; } .picks.wide label { padding: .5rem .3rem; font-size: 1rem; } .picks.wide img { max-width: 130px; margin: 0 auto .3rem; }
 .picks.wide:has(.pick:nth-child(3)) .pick { width: 31%; } #players { padding: 1rem; text-align: left; background: var(--paper); border-radius: .9rem; } .roster { margin: 0; padding: .4rem 0; border-top: 1px solid #0001; overflow-wrap: anywhere; }
 .dot.away { background: #adb5bd; }
 .panel.mine { border: 4px solid var(--c); box-shadow: 0 .5rem 1.5rem #0002; }
@@ -179,6 +179,7 @@ body.tv .code { font-size: clamp(3rem, 8vw, 7rem); } body.tv #qr svg { width: mi
   body.tv .tvlobby { flex: 1; grid-template-columns: .85fr 1fr; gap: calc(var(--u) * 5); } body.tv .tvlobby h1 { margin: 0; font-size: calc(var(--u) * 7); } body.tv .code { font-size: calc(var(--u) * 17); } body.tv #qr svg { width: calc(var(--u) * 38); } body.tv:has(#actions:empty) #qr svg { width: calc(var(--u) * 46); } body.tv #qr + p { font-size: calc(var(--u) * 3.8); }
   body.tv .tvlobby > .text-start { display: grid; grid-template-columns: 1fr 1fr; gap: calc(var(--u) * 2); align-self: stretch; align-content: stretch; } body.tv .roster { padding: calc(var(--u) * 1.5) calc(var(--u) * 2); background: #fff; border: 0; border-top: calc(var(--u) * 1.8) solid var(--c); border-radius: calc(var(--u) * 2); font-size: calc(var(--u) * 3.35); line-height: 1.25; } body.tv .roster .team { font-size: 1.25em; }
   /* Ronda en curso, cambio de ronda y podio, en la misma medida. */
+  body.tv .tvside:empty { display: none; } body.tv .tvnow:has(+ .tvside:empty) { grid-column: 1 / -1; }
   body.tv .round-bar { gap: calc(var(--u) * 2); padding: calc(var(--u) * .6) 1rem; font-size: calc(var(--u) * 3.4); } body.tv .round-bar strong { font-size: calc(var(--u) * 4.8); } body.tv .round-bar img { width: calc(var(--u) * 6.4); height: calc(var(--u) * 6.4); padding: calc(var(--u) * 1.3); }
   body.tv .tvgame:has(> .new-round) { grid-template: "new new" auto "now side" 1fr / minmax(0, 1fr) minmax(0, 1.35fr); }
   body.tv .new-round { grid-area: new; gap: calc(var(--u) * 4); margin: 0; padding: calc(var(--u) * 1.5) calc(var(--u) * 2); border-bottom-width: calc(var(--u) * 1.2); border-radius: calc(var(--u) * 3); }
@@ -188,3 +189,14 @@ body.tv .code { font-size: clamp(3rem, 8vw, 7rem); } body.tv #qr svg { width: mi
   body.tv .tvend h2 { margin-top: calc(var(--u) * 1) !important; } body.tv:has(#notice > div) .podium { --step: calc(var(--u) * 24); }   /* con un aviso arriba, escalones más bajos */
   body.tv .podium li { max-width: calc(var(--u) * 36); } body.tv .podium img { width: calc(var(--u) * 10); } body.tv .podium strong { font-size: calc(var(--u) * 4); } body.tv .podium i { font-size: calc(var(--u) * 3); } body.tv .podium b { font-size: calc(var(--u) * 8); } body.tv .podium small { font-size: calc(var(--u) * 2.8); }
 }
+
+/* Ofrecimiento del recorrido en la portada: flota sobre los botones y no mueve nada. */
+#first { position: fixed; inset: auto 0 calc(var(--bar, 6rem) + .75rem); z-index: 6; width: min(420px, calc(100vw - 1.5rem)); margin: auto; padding: .9rem 1rem; background: #fff; border: 3px solid var(--yellow); border-radius: 1.1rem; box-shadow: 0 .6rem 2rem #16465f66; } #first p { margin: 0 0 .7rem; }
+/* Recorrido guiado: el hueco deja ver lo que se explica y su sombra oscurece lo demás. */
+#tour { position: fixed; inset: 0; z-index: 1100; } #tour [hidden] { display: none; } #tour.tap { pointer-events: none; } #tour.tap .tip { pointer-events: auto; }
+#tour .hole { position: fixed; border-radius: 1.3rem; box-shadow: 0 0 0 4px var(--yellow), 0 0 0 200vmax #0b2736bf; transition: all .25s ease-out; pointer-events: none; }
+#tour .tip { position: fixed; width: min(360px, calc(100vw - 16px)); padding: .9rem 1rem 1rem; background: #fff; border-radius: 1.1rem; box-shadow: 0 .6rem 2rem #0006; }
+#tour small { color: var(--ink); font-weight: 600; } #tour p { margin: .2rem 0 .8rem; font-size: 1.1rem; line-height: 1.35; }
+#tour .tip div { display: flex; gap: .5rem; } #tour span { flex: 1; }
+#tour.tap .hole { animation: beat 1.2s ease-in-out infinite; } @keyframes beat { 50% { box-shadow: 0 0 0 10px var(--yellow), 0 0 0 200vmax #0b2736bf; } }
+@media (prefers-reduced-motion: reduce) { #tour.tap .hole { animation: none; } }

@@ -14,9 +14,9 @@ const RULE = { 1: ['Describe con frases', 'Sin decir el nombre.'], 2: ['¡Una so
 const LENGTHS = { 20: 'Corta', 30: 'Media', 40: 'Larga' };
 const SURVEY = 'https://docs.google.com/forms/d/e/1FAIpQLSdgBP06kB5640AgNvLoU3JQugltGGhyrKyqkNq7dn6XRGjsGA/viewform';
 const SOLO = 'solo';                                            // «código» de la partida en un solo móvil
+const TOUR = 'tour';                                            // «código» de la partida de ejemplo del recorrido guiado
 const COLORS = ['#206697', '#f47bd0', '#0fa89c', '#202327']; // distintos de los de los campos (app.css)
 const AWAY_MS = 21000;                                          // desconexión que permite relevar al anfitrión (las reglas piden 20 s)
-const TUTORIAL = 'https://view.genially.com/5e9b29026326780e1d0c850b';
 
 let store, local, scientists = [], alphabetical = [], byId = new Map();
 let code = null, room = null, unwatch = null, gone = false;     // partida abierta
@@ -25,6 +25,7 @@ let tv = false, presence = null, alerted = '';                   // pantalla de 
 let cfg = { solo: false, led: false, duration: 30, seconds: 30, difficulty: 1, fields: [1, 2, 3, 4, 5], female: false, sizes: [2, 2], names: ['', '', '', ''] };
 let joinForm = { name: localStorage.getItem('name') || '', team: '', slot: '' };
 let dropped = null, pool = [];                                   // revisión de personajes: los quitados (null = cerrada) y la lista completa
+let tour = null;                                                // recorrido guiado: función que lo cierra
 let installEvent = null, wake = null, online = true;
 
 /* ---------- utilidades ---------- */
@@ -42,7 +43,7 @@ const actions = (...b) => { if (paint('#actions', b.length ? `<div class="row g-
 const btn = (label, act, kind = 'primary', extra = '') => `<button type="button" class="btn btn-lg btn-${kind}" data-act="${act}" ${extra}>${label}</button>`;
 const link = (label, href, kind = 'primary') => `<a class="btn btn-lg btn-${kind}" href="${href}">${label}</a>`;
 const cleanName = (s, max = 24) => s.replace(/[^\p{L}\p{N} .,_-]/gu, '').replace(/\s+/g, ' ').trim().slice(0, max).trim();
-const solo = () => code === SOLO;
+const solo = () => code === SOLO || code === TOUR;
 const db = () => solo() ? local : store;
 const uid = () => db()?.uid;
 const now = () => (db() || local).now();
@@ -63,7 +64,7 @@ const slotName = k => room.players?.[k]?.name;
 const everyone = () => Object.keys(room.slots).every(k => room.players?.[k]);
 // Última ronda cuyo marcador ya he visto. Al entrar en una partida (o en una revancha) se parte de la ronda actual.
 const seenKey = () => `seen:${code}:${room.state.game || 1}`;
-const seen = v => { if (v === undefined) { v = sessionStorage.getItem(seenKey()); if (v !== null) return Number(v); v = room.state.round; } sessionStorage.setItem(seenKey(), v); return v; };
+const seen = v => { if (v === undefined) { v = sessionStorage.getItem(seenKey()); if (v !== null) return Number(v); v = opening() ? 0 : room.state.round; } sessionStorage.setItem(seenKey(), v); return v; };
 // El código QR se calcula una vez por partida, aunque la sala se redibuje con cada alumno que entra.
 let qr = {};
 function qrSvg() {
@@ -109,8 +110,10 @@ function header() {
 // Ronda en curso, siempre a la vista bajo la cabecera. `cut`: la ronda acaba de cambiar.
 const roundOf = n => t('Ronda {n} de 3', { n });
 const roundBar = () => started() && room.state.phase !== 'end' ? `<div class="round-bar"><img src="img/round-${room.state.round}.svg" alt=""><strong>${t(ROUND[room.state.round])}</strong><span>${roundOf(room.state.round)}</span></div>` : '';
-const cut = () => room.state.phase === 'ready' && room.state.prev?.round < room.state.round;
-const newRound = n => `<div class="new-round"><img src="img/round-${n}.svg" alt=""><div><p>${t('¡Nueva ronda!')}</p><h1>${t(RULE[n][0])}</h1><p>${t(RULE[n][1])} ${t('Los personajes son los mismos.')}</p></div></div>`;
+// Aún no ha jugado nadie: la primera ronda se presenta igual que las demás.
+const opening = () => room.state.round === 1 && room.state.phase === 'ready' && Object.values(room.state.last).every(n => !n);
+const cut = () => opening() || room.state.phase === 'ready' && room.state.prev?.round < room.state.round;
+const newRound = n => `<div class="new-round"><img src="img/round-${n}.svg" alt=""><div><p>${t(n === 1 ? '¡Empezamos!' : '¡Nueva ronda!')}</p><h1>${t(RULE[n][0])}</h1><p>${t(RULE[n][1])} ${t(n === 1 ? 'Fijaos bien en los personajes: se repiten en las tres rondas.' : 'Los personajes son los mismos.')}</p></div></div>`;
 // En partida el menú se reduce y las reglas se abren encima, para no salir del juego.
 const item = (icon, label) => `<img src="img/menu-${icon}.svg" alt="">${t(label)}`;
 const menu = () => `<div class="menu">${room ? `<button data-act="help">${item('rules', 'Reglas')}</button>`
@@ -162,7 +165,7 @@ function home() {
   const ios = /iphone|ipad/i.test(navigator.userAgent) && !navigator.standalone;
   // Firefox no avisa a la web de que se puede instalar, así que no hay botón posible: se explica cómo hacerlo.
   const firefox = /firefox\//i.test(navigator.userAgent) && !matchMedia('(display-mode: standalone)').matches;
-  view(`<div class="panel text-center"><img src="img/Logo.webp" class="img-fluid" alt="Science's Up!" width="430">
+  view(`${localStorage.getItem('tour') || localStorage.getItem('last') || location.hash === '#/tutorial' ? '' : `<div id="first" role="region" aria-label="Tutorial"><p><strong>${t('¿Es tu primera vez?')}</strong> ${t('Te enseñamos cómo funciona en un minuto.')}</p><div class="d-flex gap-2 justify-content-end"><button type="button" class="btn btn-light" data-act="noTour">${t('No, gracias')}</button><a class="btn btn-primary" href="#/tutorial">${t('Ver cómo funciona')}</a></div></div>`}<div class="panel text-center"><img src="img/Logo.webp" class="img-fluid" alt="Science's Up!" width="430">
     <p class="h4 text-secondary">${t('Un juego para conocer a las personas que han hecho Ciencia')}</p>
     <p class="mt-3 mb-1">${t('Por equipos, consigue que los tuyos adivinen personajes de la ciencia: primero con frases, luego con una sola palabra y al final con mímica.')}</p><p><a href="#/rules">${t('Cómo se juega')}</a></p><p class="mt-3 mb-0">DyNGoS · <a href="#/privacy">${t('Privacidad')}</a></p></div>
     <div id="resume"></div>
@@ -184,7 +187,7 @@ const pick = (type, name, value, img, label, on) => `<div class="pick"><input ty
 const pickText = (type, name, value, big, label, on) => `<div class="pick"><input type="${type}" name="${name}" id="${name}${value}" value="${value}" ${on ? 'checked' : ''}><label for="${name}${value}"><span class="ico">${big}</span>${label}</label></div>`;
 function create() {
   const sel = (id, v) => `<select class="form-select" id="${id}" data-cfg>${[2, 3, 4].map(n => `<option ${n === v ? 'selected' : ''}>${n}</option>`).join('')}</select>`;
-  view(`<div class="panel"><h1>${t('Configurar partida')}</h1><hr><form id="cfg"><fieldset class="picks wide">${pickText('radio', 'solo', 0, '📱📱', t('Cada uno con su móvil'), !cfg.solo && !cfg.led)}${pickText('radio', 'solo', 1, '📱', t('Un solo móvil que se va pasando'), cfg.solo)}${pickText('radio', 'solo', 2, '🧑‍🏫', t('Modo clase: dirijo sin jugar'), cfg.led)}</fieldset>${cfg.led ? `<p class="alert alert-info">${t('Cada alumno entra con su móvil y elige equipo. Tú das la salida, pasas turnos y proyectas el marcador. Caben {n} alumnos por equipo.', { n: G.CLASS_TEAM })}</p>` : ''}<div class="row g-3">
+  view(`<div class="panel"><h1>${t('Configurar partida')}</h1><hr><form id="cfg"><fieldset class="picks wide">${pick('radio', 'solo', 0, 'mode-each', t('Cada uno con su móvil'), !cfg.solo && !cfg.led)}${pick('radio', 'solo', 1, 'mode-one', t('Un solo móvil que se va pasando'), cfg.solo)}${pick('radio', 'solo', 2, 'mode-class', t('Modo clase: dirijo sin jugar'), cfg.led)}</fieldset>${cfg.led ? `<p class="alert alert-info">${t('Cada alumno entra con su móvil y elige equipo. Tú das la salida, pasas turnos y proyectas el marcador. Caben {n} alumnos por equipo.', { n: G.CLASS_TEAM })}</p>` : ''}<div class="row g-3">
     <div class="col-md-6"><div class="card h-100"><div class="card-header">${t('General')}</div><div class="card-body">
       <div class="text-center">${t('Duración de las rondas')}</div>
       <fieldset class="picks">${Object.entries(LENGTHS).map(([v, l]) => pick('radio', 'duration', v, 'dur' + v, `${t(l)}<br><small>${v} ${t('cartas')}</small>`, cfg.duration == v)).join('')}</fieldset>
@@ -245,13 +248,42 @@ function howTo() {
     ${[1, 2, 3].map(r => `<div class="rules-round"><img src="img/round-${r}.svg" alt=""><div><h2 class="h4">${t('Ronda')} ${r}. ${t(ROUND[r])}</h2><ul>${HOW[r].map(x => `<li>${t(x)}</li>`).join('')}</ul></div></div>`).join('')}</div>`;
 }
 function rules() {
-  view(`<div class="panel"><h1>${t("¿Cómo se juega a Science's Up?")}</h1>${howTo()}<p class="text-center mt-3 mb-0"><a href="#/tutorial">${t('Ver también el tutorial en Genially')}</a></p></div>`);
+  view(`<div class="panel"><h1>${t("¿Cómo se juega a Science's Up?")}</h1>${howTo()}<p class="text-center mt-3 mb-0"><a class="btn btn-outline-primary" href="#/tutorial">▶ ${t('Ver cómo funciona, paso a paso')}</a></p></div>`);
   actions(link(t('¡Entendido! Empezar a jugar…'), '#/'));
 }
-function tutorial() {
-  view(`<div class="panel"><h1>${t("¿Cómo funciona Science's Up?")}</h1><hr><div class="ratio ratio-4x3"><iframe src="${TUTORIAL}" title="Tutorial" allowfullscreen loading="lazy"></iframe></div>
-    <p class="mt-3 mb-0"><a href="${TUTORIAL}" target="_blank" rel="noopener">Genially ↗</a></p></div>`);
-  actions(link(t('¡Entendido! Empezar a jugar…'), '#/'));
+// Recorrido guiado: usa las pantallas de verdad con una partida de ejemplo que no se guarda ni sale del móvil. El tiempo está parado.
+const CARDS = [186, 164, 6, 376, 2];
+function example(state = {}, cards = CARDS) {
+  code = TOUR;
+  room = { cfg: { sizes: [1, 1], seconds: 30 }, players: { '1_1': { uid: SOLO, name: '-' }, '2_1': { uid: SOLO, name: '-' } }, cards, state: { ...G.newState([1, 1]), ...state } };
+  turn = null; header(); notice();
+}
+const freeze = () => { turn.endsAt = now() + 22000; };
+function card(clue, hits = 0) {
+  example({ phase: 'playing' });
+  turn = new G.Turn({ ...G.Turn.start(room, now()), deck: [...CARDS] }); freeze();
+  for (let i = 0; i < hits; i++) turn.guessed();
+  play();
+  if (clue) acts.clue(0, $('.flip'));
+}
+const outside = f => { code = room = turn = null; header(); notice(); f(); };
+const STEPS = [
+  { show: () => outside(home), at: ['#actions'], text: () => t('Una persona <strong>crea la partida</strong> y las demás <strong>se unen</strong> con un código o un QR.') },
+  { show: () => outside(create), at: ['label[for=solo0]', 'label[for=solo1]'], text: () => t('Podéis jugar <strong>cada uno con su móvil</strong> o pasaros <strong>un solo móvil</strong>. Debajo se eligen los equipos, el tiempo y la dificultad.') },
+  { show: () => card(), at: ['.flip'], text: () => t('En tu turno te salen cartas como esta. <strong>Describe al personaje sin decir su nombre</strong> para que tu equipo lo adivine.') },
+  { show: () => card(), at: ['.flip'], tap: '.flip', pause: 900, text: () => t('¿No sabes quién es? <strong>Pulsa la carta</strong> para ver una pista.') },
+  { show: () => card(true), at: ['.flip'], text: () => t('En la primera ronda la pista es gratis. En las otras dos, una carta con pista vale <strong>medio punto</strong>.') },
+  { show: () => card(), at: ['.clock'], text: () => t('Aquí ves el <strong>tiempo que te queda</strong>. Ahora está parado, pero en la partida corre.') },
+  { show: () => card(), at: ['[data-act=guessed]'], tap: '[data-act=guessed]', before: freeze, pause: 700, text: () => t('¿Lo han adivinado? <strong>Pulsa «¡Acertada!»</strong>: sumas un punto y sale otra carta.') },
+  { show: () => card(false, 1), at: ['[data-act=foul]', '[data-act=pass]'], text: () => t('<strong>«¡Pasar!»</strong> cambia de carta; en la primera ronda, solo una vez por turno. <strong>«Falta»</strong> es para cuando se dice el nombre: la carta vuelve al mazo sin puntuar.') },
+  { show: () => { example({ round: 2, turn: 4, scores: { t1: { r1: 3, r2: 0, r3: 0 }, t2: { r1: 2, r2: 0, r3: 0 } } }); scoreboard(false); }, at: ['.new-round'], text: () => t('Al acertar todas las cartas cambia la ronda, <strong>con los mismos personajes</strong>: primero con frases, luego con una sola palabra y al final con mímica.') },
+  { show: () => { example({ round: 3, turn: 9, phase: 'end', scores: { t1: { r1: 3, r2: 2, r3: 3 }, t2: { r1: 2, r2: 3, r3: 2 } } }); scoreboard(true); }, at: ['.podium'], text: () => t('<strong>Gana quien suma más puntos</strong> entre las tres rondas. ¡Ya sabéis jugar!') }
+];
+async function tutorial() {
+  const { startTour } = await import('./tour.js');
+  if (location.hash !== '#/tutorial') return;
+  tour?.();
+  tour = startTour(STEPS, { count: (n, total) => t('Paso {n} de {total}', { n, total }), skip: t('Saltar'), back: t('Atrás'), next: t('Siguiente'), end: t('Empezar a jugar') }, () => { localStorage.setItem('tour', '1'); go('#/'); });
 }
 const bio = { fields: [1, 2, 3, 4, 5], g: ['M', 'F'], q: '' };
 const plain = s => s.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
@@ -291,7 +323,7 @@ function privacy() {
     <h2 class="h5">${t('Qué se guarda en una partida')}</h2>${p('El apodo que escribes, un identificador anónimo de tu dispositivo, si estás conectado y la marcha del juego (equipos, cartas y puntos). Lo pueden ver quienes tengan el código de la partida.')}
     <h2 class="h5">${t('Dónde y cuánto tiempo')}</h2>${p('Las partidas se guardan en Firebase, un servicio de Google, en una base de datos situada en Bélgica. Se borran cuando el anfitrión termina la partida o, si no lo hace, al crearse otra partida pasadas 12 horas. Si jugáis con un solo móvil, la partida no sale de él.')}
     <h2 class="h5">${t('En tu dispositivo')}</h2>${p('El navegador recuerda el idioma, el sonido, tu apodo, la última partida y el identificador anónimo. Puedes borrarlo todo desde los ajustes del navegador.')}
-    <h2 class="h5">${t('Otros servicios')}</h2>${p('Como en cualquier web, GitHub (donde se aloja la página) y Google (Firebase) reciben la dirección IP de quien se conecta y la tratan según sus propias políticas. El tutorial se carga desde Genially y el cuestionario final, que es voluntario, está en Google Forms.')}
+    <h2 class="h5">${t('Otros servicios')}</h2>${p('Como en cualquier web, GitHub (donde se aloja la página) y Google (Firebase) reciben la dirección IP de quien se conecta y la tratan según sus propias políticas. El cuestionario final, que es voluntario, está en Google Forms.')}
     <h2 class="h5">${t('Uso en clase')}</h2>${p('Recomendamos que el alumnado use apodos que no permitan identificarlo.')}</div>`);
   actions(link(t('Volver al inicio'), '#/'));
 }
@@ -366,8 +398,8 @@ function game() {
   if (leading()) return s.phase === 'end' ? (localStorage.removeItem('last'), scoreboard(true)) : started() ? tvScreen(true) : lobby();
   if (!me) return joinRoom();
   if (s.phase === 'end') { localStorage.removeItem('last'); alertTurn(false); return scoreboard(true); }
-  if (s.round > seen()) return scoreboard(false);
   if (!started()) return lobby();
+  if (s.round > seen()) return s.round === 1 ? firstRound() : scoreboard(false);
   const mine = G.parseSlot(me), act = G.parseSlot(s.active);
   alertTurn(s.active === me && !turn);
   if (s.active === me) return turn ? play() : intro(solo() ? t('Turno de {team}', { team: teamTag(act.team) }) : t('¡Tu turno!'), DO[s.round], true);
@@ -484,7 +516,7 @@ function play() {
     <p class="text-center"><button type="button" class="btn btn-outline-secondary" data-act="undo" ${turn.canUndo ? '' : 'disabled'}>↩ ${t('Deshacer')}</button></p>`;
   if (over) {
     const won = Object.fromEntries(Object.entries(turn.points).map(([k, p]) => ['c' + k, p]));
-    view(`${head}<div class="text-center"><div style="font-size:5rem;line-height:1.4">${over === 'time' ? '⏱️' : '🎉'}</div><p class="h2">${t(over === 'time' ? '¡Se acabó el tiempo!' : 'No hay más cartas')}</p><p class="names">${cardList(won)}</p></div>${score}`);
+    view(`${head}<div class="text-center"><img class="big my-3" src="img/${over === 'time' ? 'time-up' : 'all-done'}.svg" alt=""><p class="h2">${t(over === 'time' ? '¡Se acabó el tiempo!' : 'No hay más cartas')}</p><p class="names">${cardList(won)}</p></div>${score}`);
     return actions(btn(t('Siguiente turno'), 'endTurn', 'success'));
   }
   const who = `<div class="name ${/[^\0-ÿłŠš]/.test(fullName(s)) ? 'ext' : ''}">${esc(fullName(s))}</div>`; // Lilita One no tiene č, ō…
@@ -551,6 +583,7 @@ function hardList() {
   return list.length ? `<h2 class="h5 mt-4">🧠 ${t('Los que más se resistieron')}</h2><p class="names">${list.map(s => bioLink(s)).join(' · ')}</p>` : '';
 }
 const played = () => `<details class="letter mt-3" open><summary>${t('Personajes de esta partida')} (${room.cards.length})</summary><div class="text-start">${byName(room.cards).map(s => `<p class="mb-2">${bioLink(s)}<br><small>${esc(clueOf(s))}</small></p>`).join('')}</div></details>`;
+function firstRound() { view(newRound(1)); actions(btn(t('Comenzar la primera ronda'), 'nextRound', 'success')); }
 function scoreboard(final) {
   const s = room.state, mine = solo() || leading() ? 0 : G.parseSlot(mySlot()).team, win = G.winners(s.scores), won = win.includes(mine);
   const points = num(G.total(s.scores['t' + win[0]]));
@@ -585,6 +618,7 @@ const enterCode = page => { const c = $('#code').value; /^\d{6}$/.test(c) ? go(`
 const acts = {
   lang: v => { setLang(v); route(); },
   mute: () => { sound.toggle(); header(); },
+  noTour: () => { localStorage.setItem('tour', '1'); $('#first').remove(); },
   help: () => { drawer = null; header(); return dialog(t("¿Cómo se juega a Science's Up?"), howTo(), [[t('Volver a la partida'), true, 'primary']]); },
   install: async () => { installEvent.prompt(); await installEvent.userChoice; installEvent = null; route(); },
   toConfirm: () => { readCfg(); return cfg.fields.length ? go('#/confirm') : dialog(t('No hay ningún campo científico seleccionado'), t('Por favor, selecciona al menos un campo científico')); },
@@ -706,9 +740,10 @@ const loadingView = () => { header(); actions(); view(`<p class="text-center mt-
 const pages = { create, confirm: () => cfg.fields.length ? confirm() : create(), join: () => join(), rules, tutorial, bio: biographies, about, privacy };
 async function render() {
   const here = location.hash, [, page, arg] = (here || '#/').split('/');
+  tour?.(); tour = null;
   const shared = (page === 'p' || page === 'tv') && /^\d{6}$/.test(arg), alone = page === 'p' && arg === SOLO;
   if (!shared && !alone) closeRoom();
-  if ((shared || alone || ['create', 'confirm', 'bio'].includes(page)) && !byId.size) {
+  if ((shared || alone || ['create', 'confirm', 'bio', 'tutorial'].includes(page)) && !byId.size) {
     loadingView();
     await needData();
     if (location.hash !== here) return;
@@ -719,7 +754,7 @@ async function render() {
     notice(); header(); return openRoom(arg, page === 'tv');
   }
   notice(); header();
-  (pages[page] || home)();
+  await (pages[page] || home)();
 }
 const route = () => render().catch(e => {
   console.error(e);

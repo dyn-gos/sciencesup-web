@@ -118,7 +118,7 @@ def game(b, lang, sizes):
     host.click('[data-drawer=admin]'); host.click('#drawer [data-act=close]'); host.click('dialog .btn-danger'); host.wait_for_selector('a[href="#/create"]')
     players[slots[0]].wait_for_selector('a[href="#/"].btn')
     print(f'OK {lang} equipos={sizes} turnos={turns-1} puntos por ronda={tot}, con revancha')
-    for h in ('rules', 'tutorial', 'bio', 'about', 'privacy'):
+    for h in ('rules', 'bio', 'about', 'privacy'):
         host.goto(URL + '#/' + h); host.wait_for_selector('h1'); shot(host, f'{lang}-20-{h}')
     host.goto(URL+'#/bio'); host.fill('#bioq', 'curie'); print('  biografías curie:', host.inner_text('#biolist').split('\n')[0])
     for h in ('', 'create', 'join', 'rules', 'bio', 'about', 'privacy'):
@@ -141,6 +141,25 @@ def missing_people(b):
     host.close(run_before_unload=False); p.bring_to_front()
     p.wait_for_selector('[data-act=claim]', timeout=40000); shot(p, 'es-31-relevo'); p.click('[data-act=claim]'); p.click('dialog .btn-primary'); p.wait_for_selector('[data-drawer=admin]')
     print('OK empezar sin todos, entrada tardía y relevo del anfitrión'); ctx.close()
+def guided_tour(b, lang, w, h):
+    """El recorrido llega al final, cada paso señala algo visible y no toca una partida guardada."""
+    ctx = context(b, lang); p = page(ctx, 'recorrido'); p.set_viewport_size({'width': w, 'height': h})
+    p.goto(URL); p.wait_for_selector('#first a'); top = p.evaluate("document.querySelector('.panel').getBoundingClientRect().top"); p.click('[data-act=noTour]'); assert p.evaluate("document.querySelector('.panel').getBoundingClientRect().top") == top; p.evaluate('localStorage.removeItem("tour")')
+    p.goto(URL + '#/create'); p.click('label[for=solo1]'); p.click('[data-act=toConfirm]'); p.click('[data-act=createRoom]'); p.click('[data-act=nextRound]'); p.wait_for_selector('[data-act=startTurn]'); saved = p.evaluate('JSON.stringify(localStorage)')
+    p.goto(URL + '#/tutorial'); n = 0
+    while True:
+        n += 1; p.wait_for_selector(f'#tour small:has-text(" {n} ")'); p.wait_for_timeout(350)
+        r = p.evaluate("(() => { const [a, b] = ['.hole', '.tip'].map(s => document.querySelector('#tour ' + s).getBoundingClientRect()); return [a.width > 40 && a.height > 20 && a.top >= 0 && a.bottom <= innerHeight, b.top >= 0 && b.bottom <= innerHeight && b.left >= 0 && b.right <= innerWidth]; })()"); assert all(r), (n, r)
+        if n in (1, 4, 8): shot(p, f'{lang}-70-recorrido-{n}')
+        tap = p.locator('#tour.tap').count(); total = int(p.inner_text('#tour small').split()[-1])
+        if tap: p.mouse.click(w / 2, 20); assert not p.locator('#drawer').count(); p.click('.flip' if p.locator('#tour p:has-text("carta para ver"), #tour p:has-text("Tap the card")').count() else '[data-act=guessed]')
+        else: p.click('[data-tour=next]')
+        if n == total: break
+    p.wait_for_selector('a[href="#/create"]'); p.wait_for_selector('#resume a'); assert not p.locator('#tour, #first').count()
+    after = p.evaluate("(() => { const o = { ...localStorage }; delete o.tour; return JSON.stringify(o); })()"); assert after == saved, 'el recorrido ha cambiado lo guardado'
+    p.goto(URL + '#/tutorial'); p.wait_for_selector('#tour'); p.keyboard.press('Escape'); p.wait_for_selector('#tour', state='detached'); p.wait_for_selector('a[href="#/create"]')
+    p.goto(URL + '#/rules'); p.click('a[href="#/tutorial"]'); p.wait_for_selector('#tour'); p.go_back(); p.wait_for_selector('#tour', state='detached'); p.wait_for_selector('.rules-step'); assert not p.evaluate("document.querySelector('#app').inert")
+    print(f'OK recorrido guiado {lang} {w}x{h}, pasos={n}'); ctx.close()
 def one_phone(b, lang='es'):
     ctx = context(b, lang); p = page(ctx, 'solo'); p.clock.install(); p.goto(URL + '#/create'); p.click('label[for=solo1]'); p.select_option('#teams', '3'); p.fill('#team1', 'Ñus'); p.click('label[for=duration20]'); shot(p, f'{lang}-40-solo-crear')
     p.click('[data-act=toConfirm]'); shot(p, f'{lang}-41-solo-confirmar'); p.click('[data-act=createRoom]'); n = 0; seq = []
@@ -155,7 +174,7 @@ def one_phone(b, lang='es'):
         if p.locator('.flip').count(): p.clock.fast_forward(31000)
         p.click('[data-act=endTurn]')
     assert not p.locator('a[href*="#/tv/"]').count(); assert len(set(seq[:3])) == 3 and seq[0] == seq[3], seq[:4]
-    shot(p, f'{lang}-43-solo-final'); p.click('[data-act=rematch]'); p.wait_for_selector('[data-act=startTurn]'); p.click('[data-drawer=admin]'); p.click('#drawer [data-act=close]'); p.click('dialog .btn-danger'); p.wait_for_selector('a[href="#/create"]')
+    shot(p, f'{lang}-43-solo-final'); p.click('[data-act=rematch]'); p.wait_for_selector('.new-round:has-text("¡Empezamos!")'); p.click('[data-act=nextRound]'); p.wait_for_selector('[data-act=startTurn]'); p.click('[data-drawer=admin]'); p.click('#drawer [data-act=close]'); p.click('dialog .btn-danger'); p.wait_for_selector('a[href="#/create"]')
     assert not p.locator('#resume a').count(); print(f'OK un solo móvil, turnos={n}'); ctx.close()
 def classroom(b, n=30):
     """Modo clase: quien dirige no juega, entran `n` alumnos (varios a la vez) y se juega hasta el final."""
@@ -217,10 +236,10 @@ def classroom(b, n=30):
     assert not boss.locator('#resume a').count(); print(f'OK modo clase con {n} alumnos, turnos={turns}, han jugado {len(who)}'); ctx.close()
 with sync_playwright() as pw:
     b = pw.chromium.launch(executable_path='/usr/bin/google-chrome', args=['--disable-background-timer-throttling', '--disable-renderer-backgrounding', '--disable-backgrounding-occluded-windows', '--mute-audio'])
-    one_phone(b); missing_people(b); classroom(b, int(os.environ.get('ALUMNOS', 30))); game(b, 'es', [2, 2]); game(b, 'en', [2, 3, 2])
+    guided_tour(b, 'es', 320, 568); guided_tour(b, 'en', 390, 780); one_phone(b); missing_people(b); classroom(b, int(os.environ.get('ALUMNOS', 30))); game(b, 'es', [2, 2]); game(b, 'en', [2, 3, 2])
     if not EMU:   # sin conexión, la app instalada sigue abriendo
         ctx = context(b, 'es', service_workers='allow'); p = ctx.new_page(); p.goto(URL); p.evaluate('navigator.serviceWorker.ready.then(()=>1)'); p.reload(); p.wait_for_selector('.panel')
         ctx.set_offline(True); p.reload(); p.wait_for_selector('a[href="#/create"]'); print('OK abre sin conexión')
     b.close()
-bad = [l for l in logs if 'genially' not in l.lower() and 'Service Worker registration blocked' not in l]
+bad = [l for l in logs if 'Service Worker registration blocked' not in l]
 print('\n'.join(sorted(set(bad))) or 'consola limpia')
