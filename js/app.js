@@ -86,13 +86,16 @@ const needData = () => loading ||= fetch('data/scientists.json').then(r => r.jso
   scientists = list;
 }).catch(e => { loading = null; throw e; });
 
+// Un aviso que se cierra sin contestar (otro lo sustituye o se cambia de página) cuenta como un «no». Si no, los botones quedarían bloqueados esperándolo.
+let dismiss = null;
+function closeDialog() { const d = $('#dialog'); if (d.open) { d.close(); dismiss(); } }
 function dialog(title, text, buttons = [[t('Entendido'), true, 'primary']]) {
   const d = $('#dialog');
-  if (d.open) d.close();
+  closeDialog();
   d.innerHTML = `<h2 class="h4">${title}</h2><div class="mb-3">${text}</div><div class="d-flex flex-wrap gap-2 justify-content-end">${buttons.map(([l, , k], i) => `<button class="btn btn-${k}" value="${i}">${l}</button>`).join('')}</div>`;
   return new Promise(res => {
     d.onclick = e => { const b = e.target.closest('button'); if (b) { d.close(); res(buttons[b.value][1]); } };
-    d.oncancel = () => res(false);
+    d.oncancel = dismiss = () => res(false);
     d.showModal();
   });
 }
@@ -767,7 +770,7 @@ function listenConnection() {
   // Al arrancar Firebase tarda un instante en conectar; solo se avisa si el corte dura.
   let wait; store.onConnection(ok => { clearTimeout(wait); if (ok) { online = true; notice(); } else wait = setTimeout(() => { online = false; notice(); }, 4000); });
 }
-addEventListener('hashchange', () => { drawer = null; scrollTo(0, 0); route(); });
+addEventListener('hashchange', () => { closeDialog(); drawer = null; scrollTo(0, 0); route(); });
 
 local = await createLocalStore();
 needData().catch(() => {});          // si falla, se vuelve a pedir en la pantalla que los necesite

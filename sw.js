@@ -7,7 +7,7 @@ const CODE = ['./', 'css/bootstrap.min.css', 'css/app.css', 'js/app.js', 'js/tou
 // Lo necesario para jugar sin internet con un solo móvil.
 const FIXED = ['js/vendor/qrcode-2.0.4.js', 'img/Logo.webp',
   ...['button', 'dur20', 'dur30', 'dur40', 'level-1', 'level-2', 'level-3', 'field1', 'field2', 'field3', 'field4', 'field5', 'round-1', 'round-2', 'round-3', 'trophy', 'menu-rules', 'menu-bio', 'menu-print', 'menu-about', 'mode-each', 'mode-one', 'mode-class', 'time-up', 'all-done'].map(n => `img/${n}.svg`),
-  ...['titillium-web-latin-400-normal', 'titillium-web-latin-600-normal', 'titillium-web-latin-700-normal', 'homemade-apple-latin-400-normal', 'lilita-one-latin-400-normal', 'titillium-web-extra-700-normal', 'lilita-one-extra-400-normal'].map(n => `fonts/${n}.woff2`)];
+  ...['titillium-web-latin-400-normal', 'titillium-web-latin-600-normal', 'titillium-web-latin-700-normal', 'homemade-apple-campos', 'lilita-one-latin-400-normal', 'titillium-web-extra-700-normal', 'lilita-one-extra-400-normal'].map(n => `fonts/${n}.woff2`)];
 self.addEventListener('install', e => {
   self.skipWaiting();
   e.waitUntil(caches.open(CACHE).then(c => c.addAll([...CODE.map(u => new Request(u, { cache: 'no-cache' })), ...FIXED])));
