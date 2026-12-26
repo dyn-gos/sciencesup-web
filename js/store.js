@@ -57,6 +57,7 @@ class LocalStore {
   #patch(code, values) { const r = this.#get(code); if (r) this.#set(code, { ...r, ...values }); }
   async setLive(code, live) { this.#patch(code, { live }); }
   async rematch(code, cards, state) { this.#patch(code, { cards, state, live: null }); }
+  async setCards(code, cards) { this.#patch(code, { cards }); }
   async claimHost(code) { this.#patch(code, { host: this.uid }); }
   presence(code, slot) {
     const mark = off => { const r = this.#get(code); if (r?.players?.[slot]?.uid === this.uid) this.#patch(code, { online: { ...r.online, [this.uid]: { slot, off } } }); };
@@ -127,6 +128,8 @@ class FirebaseStore {
   // Lo que ven los demás durante un turno: hora de fin y aciertos. Va aparte de `state` para no chocar con su transacción.
   async setLive(code, live) { await this.f.set(this.#ref(`rooms/${code}/live`), live); }
   async rematch(code, cards, state) { await this.f.update(this.#ref('rooms/' + code), { cards, state, live: null }); }
+  // Solo en el modo clase y antes de empezar (lo comprueban las reglas).
+  async setCards(code, cards) { await this.f.set(this.#ref(`rooms/${code}/cards`), cards); }
   async claimHost(code) { await this.f.set(this.#ref(`rooms/${code}/host`), this.uid); }
   // Marca quién está conectado. El servidor apunta la hora de desconexión aunque el móvil se quede sin batería.
   presence(code, slot) {

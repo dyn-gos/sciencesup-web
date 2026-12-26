@@ -3,6 +3,7 @@ export const TURN_SECONDS = 30;
 export const ROUNDS = 3;
 export const ROOM_LIFE_MS = 12 * 3600 * 1000;
 export const CLASS_TEAM = 8;      // alumnos por equipo en el modo clase (con 4 equipos, 32)
+export const MIN_CARDS = 5;       // cartas que han de quedar si quien dirige quita personajes
 export const MIN_WOMEN = .25;     // parte mínima de científicas en cada partida, si el filtro las tiene
 
 export const slotKey = (team, player) => `${team}_${player}`;

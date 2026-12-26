@@ -22,6 +22,7 @@ let turn = null, timer = null, busy = false, drawer = null;     // turno en curs
 let tv = false, presence = null, alerted = '';                   // pantalla de clase, conexión propia y último aviso de turno
 let cfg = { solo: false, led: false, duration: 30, seconds: 30, difficulty: 1, fields: [1, 2, 3, 4, 5], female: false, sizes: [2, 2], names: ['', '', '', ''] };
 let joinForm = { name: localStorage.getItem('name') || '', team: '', slot: '' };
+let dropped = null;                                              // revisión de personajes: los que se van a quitar (null = cerrada)
 let installEvent = null, wake = null, online = true;
 
 /* ---------- utilidades ---------- */
@@ -92,12 +93,13 @@ function people(manage) {
       ${manage && p && p.uid !== uid() ? `<button class="btn btn-sm btn-secondary" data-act="release" data-v="${k}">${t('Liberar')}</button>` : ''}</li>`;
   }).join('')}</ul>`;
 }
-const started = () => solo() || room.state.started || room.state.turn > 0 || room.state.phase !== 'ready' || !room.cfg.led && everyone();
+const started = () => solo() || room.state.started || room.state.phase !== 'ready' || !room.cfg.led && (room.state.turn > 0 || everyone());
+const reviewBtn = () => leading() && !started() ? `<button type="button" class="btn btn-outline-primary" data-act="review">🔎 ${t('Ver personajes')}</button>` : '';
 const tvLink = () => !room.cfg.led || tv ? '' : `<a class="btn btn-outline-primary" target="_blank" rel="noopener" href="#/tv/${code}">📺 ${t('Pantalla de clase')}</a>`;
 const admin = () => solo() ? `<p>${t('Partida en un solo móvil')}</p><button class="btn btn-danger" data-act="close">${t('Terminar partida')}</button>` : `<p class="mb-1">${t('Código de partida')}: <strong>${code}</strong></p>${people(true)}
   <p class="alert alert-info mt-2 py-2">${t('Libera a un jugador si cierra la partida o cambia de móvil: podrá volver a entrar con el mismo código.')}</p>
   ${started() && room.state.phase !== 'end' ? `<p class="mb-1">${t('Pasa el turno si quien debe jugar no responde. Los aciertos de ese turno no se cuentan.')}</p><button class="btn btn-warning" data-act="skip">${t('Pasar turno')}</button>` : ''}
-  ${tvLink()} <button class="btn btn-danger" data-act="close">${t('Terminar partida')}</button>`;
+  ${tv ? reviewBtn() : ''} ${tvLink()} <button class="btn btn-danger" data-act="close">${t('Terminar partida')}</button>`;
 let noticeHtml = null;
 function notice() {
   let html = !online && !solo() ? `<div class="off">${t(room ? 'Sin conexión. La partida continuará cuando vuelvas a tener internet.' : 'Sin conexión. Mientras tanto podéis jugar con un solo móvil.')}</div>` : '';
@@ -296,7 +298,7 @@ function trackPresence(slot) {
 }
 function closeRoom() {
   unwatch?.(); unwatch = null; stopTurn(false); trackPresence();
-  room = null; code = null; gone = false; tv = false; document.body.classList.remove('tv'); document.title = "Science's Up!";
+  room = null; code = null; gone = false; tv = false; dropped = null; document.body.classList.remove('tv'); document.title = "Science's Up!";
   if (drawer !== 'menu') drawer = null;
   wake?.release().catch(() => {}); wake = null;
 }
@@ -316,6 +318,8 @@ function alertTurn(mine) {
 function game() {
   if (!room) return;
   header();
+  if (dropped && leading() && !started()) return review();
+  dropped = null;
   if (tv) return tvScreen(leading());
   const me = mySlot(), s = room.state;
   if (leading()) return s.phase === 'end' ? (localStorage.removeItem('last'), scoreboard(true)) : started() ? tvScreen(true) : lobby();
@@ -353,8 +357,18 @@ function lobby() {
     <div class="d-flex flex-wrap gap-2 justify-content-center mb-3"><a class="btn btn-success" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(`${t("Únete a la partida de Science's Up:")} ${shareUrl()}`)}"><img src="img/whatsapp_icon.svg" width="22" alt=""> WhatsApp</a>
     ${navigator.share ? `<button class="btn btn-secondary" data-act="share">${t('Compartir')}</button>` : ''}<button class="btn btn-secondary" data-act="copy">${t('Copiar enlace')}</button></div>
     <div class="text-start bg-white rounded p-3">${room.cfg.led ? `<p class="fw-bold mb-1">${t('Jugadores')}: ${present().length}/${Object.keys(room.slots).length}</p>` : ''}${people(isHost())}</div>
-    <p class="alert alert-warning mt-3 mb-0">${room.cfg.led ? t(isHost() ? 'Cuando haya entrado toda la clase, pulsa «Empezar ya». Quien llegue tarde podrá entrar con el mismo código.' : 'La partida empezará cuando lo indique quien la dirige.') : t('Aún faltan jugadores por entrar en la partida. La partida empezará cuando hayan entrado todos.')} ${isHost() && !room.cfg.led ? t('Si no va a venir nadie más, puedes empezar ya.') : ''}</p>${leading() ? `<p class="mt-3 mb-0">${tvLink()}</p>` : ''}</div>`);
+    <p class="alert alert-warning mt-3 mb-0">${room.cfg.led ? t(isHost() ? 'Cuando haya entrado toda la clase, pulsa «Empezar ya». Quien llegue tarde podrá entrar con el mismo código.' : 'La partida empezará cuando lo indique quien la dirige.') : t('Aún faltan jugadores por entrar en la partida. La partida empezará cuando hayan entrado todos.')} ${isHost() && !room.cfg.led ? t('Si no va a venir nadie más, puedes empezar ya.') : ''}</p>${leading() ? `<p class="mt-3 mb-0 d-flex flex-wrap gap-2 justify-content-center">${reviewBtn()}${tvLink()}</p>` : ''}</div>`);
   actions(...isHost() ? [btn(t('Cancelar partida'), 'close', 'danger'), btn(t('Empezar ya'), 'begin', 'success')] : [btn(t('Salir'), 'leave', 'danger')]);
+}
+// Personajes de la partida, para quien dirige: puede quitar los que no quiera antes de empezar.
+function review() {
+  const left = room.cards.length - dropped.size;
+  view(`<div class="panel"><h1>${t('Personajes de esta partida')}</h1><hr>
+    <p>${t('Quita los que no quieras que salgan. Los alumnos no ven esta lista en sus móviles.')}</p>
+    ${left < G.MIN_CARDS ? `<p class="alert alert-warning">${t('Tienen que quedar al menos {n} personajes.', { n: G.MIN_CARDS })}</p>` : ''}
+    <ul class="cards-review">${room.cards.map(id => byId.get(id)).filter(Boolean).sort((a, b) => plain(a.f).localeCompare(plain(b.f))).map(s => { const out = dropped.has(s.id); return `<li class="${out ? 'out' : ''}"><div><strong>${bioLink(s)}</strong> <small class="text-secondary">${t(FIELDS[s.c])}</small><br><small>${esc(clueOf(s))}</small></div>
+      <button type="button" class="btn btn-sm btn-${out ? 'success' : 'outline-danger'}" data-act="drop" data-v="${s.id}" aria-label="${t(out ? 'Recuperar' : 'Quitar')}: ${esc(fullName(s))}">${t(out ? 'Recuperar' : 'Quitar')}</button></li>`; }).join('')}</ul></div>`);
+  actions(btn(t('Volver'), 'reviewEnd', 'secondary'), ...dropped.size ? [btn(t('Guardar (quedan {n})', { n: left }), 'reviewSave', 'success', left < G.MIN_CARDS ? 'disabled' : '')] : []);
 }
 const TITLES = { 1: 'Ronda 1. Describir', 2: 'Ronda 2. Sintetizar', 3: 'Ronda 3. Replicar' };
 const DO = {
@@ -476,6 +490,7 @@ const readName = async () => {
   if (!joinForm.name) { await dialog(t('Nombre no especificado'), t('Por favor, introduce un nombre para unirte a la partida')); return false; }
   localStorage.setItem('name', joinForm.name); return true;
 };
+const removed = () => { const r = JSON.parse(localStorage.getItem('removed') || 'null'); return r?.code === code ? r.ids : []; };
 const enterCode = page => { const c = $('#code').value; /^\d{6}$/.test(c) ? go(`#/${page}/${c}`) : join(t('El código introducido no existe, por favor introduce un código correcto.')); };
 const acts = {
   lang: v => { setLang(v); render(); },
@@ -501,12 +516,25 @@ const acts = {
     if (empty.length) return dialog(t('Falta gente'), t('Cada equipo necesita al menos un jugador dentro de la partida.'));
     if (await confirmDialog(t('Quien falte podrá entrar después con el mismo código. Quien no tenga móvil puede jugar adivinando.'), t('Empezar ya'), 'success')) await db().update(code, s => G.begin(s, sizes, here));
   },
+  review: async () => {
+    if (tv && !await confirmDialog(t('Si estás proyectando, la clase verá la lista de personajes.'), t('Ver personajes'), 'primary')) return;
+    dropped = new Set(); drawer = null; game(); scrollTo(0, 0);
+  },
+  drop: v => { const id = +v; dropped.delete(id) || dropped.add(id); review(); $(`[data-act=drop][data-v="${id}"]`)?.focus({ preventScroll: true }); },
+  reviewEnd: () => { dropped = null; game(); scrollTo(0, 0); },
+  reviewSave: async () => {
+    const out = [...dropped];
+    await store.setCards(code, room.cards.filter(id => !dropped.has(id)));
+    localStorage.setItem('removed', JSON.stringify({ code, ids: [...removed(), ...out] }));     // tampoco saldrán en la revancha
+    acts.reviewEnd();
+  },
   claim: async () => { if (await confirmDialog(t('Podrás pasar turnos, liberar puestos y terminar la partida en lugar del anfitrión.'), t('Tomar el relevo'), 'primary')) await store.claimHost(code); },
   rematch: async () => {
     const used = [...new Set([...JSON.parse(sessionStorage.getItem('used:' + code) || '[]'), ...room.cards])], s = room.state, sizes = room.cfg.sizes;
-    const next = { ...G.newState(sizes, { team: G.randomTeam(sizes), game: (s.game || 1) + 1, turn: s.turn + 1 }), started: true };
+    // En clase se vuelve a la espera, para poder revisar los personajes nuevos antes de empezar.
+    const next = { ...G.newState(sizes, { team: G.randomTeam(sizes), game: (s.game || 1) + 1, turn: s.turn + 1 }), started: !room.cfg.led }, out = removed();
     if (!solo() && !present().includes(next.active)) next.active = G.nextActive(next, sizes, present());
-    await db().rematch(code, G.pickCards(scientists, { ...room.cfg, fields: Object.values(room.cfg.fields) }, used), next);
+    await db().rematch(code, G.pickCards(scientists.filter(x => !out.includes(x.id)), { ...room.cfg, fields: Object.values(room.cfg.fields) }, used), next);
     sessionStorage.setItem('used:' + code, JSON.stringify(used)); scrollTo(0, 0);
   },
   team: v => { joinForm.name = $('#name').value; joinForm.team = v; joinForm.slot = ''; joinRoom(); },
@@ -548,7 +576,7 @@ const acts = {
   // El turno local solo se descarta cuando el servidor confirma: si falla la red, no se pierden los puntos.
   endTurn: async () => { const u = turn; await db().update(code, s => G.finishTurn(s, room.cfg.sizes, room.cards, u.turn, u.points, { hard: u.hard, present: present() })); }
 };
-const instant = new Set(['clue', 'guessed', 'pass', 'foul', 'undo']);
+const instant = new Set(['drop', 'clue', 'guessed', 'pass', 'foul', 'undo']);
 document.addEventListener('click', async e => {
   sound.unlock();
   const d = e.target.closest('[data-drawer]');

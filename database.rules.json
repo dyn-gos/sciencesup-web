@@ -31,7 +31,7 @@
         },
         "slots": { "$slot": { ".validate": "$slot.matches(/^[1-4]_[1-8]$/) && newData.val() === true" } },
         "cards": {
-          ".write": "auth != null && data.exists() && newData.exists() && root.child('rooms/' + $code + '/host').val() === auth.uid && root.child('rooms/' + $code + '/state/phase').val() === 'end'",
+          ".write": "auth != null && data.exists() && newData.exists() && root.child('rooms/' + $code + '/host').val() === auth.uid && (root.child('rooms/' + $code + '/state/phase').val() === 'end' || (root.child('rooms/' + $code + '/cfg/led').val() === true && root.child('rooms/' + $code + '/state/phase').val() === 'ready' && root.child('rooms/' + $code + '/state/started').val() !== true))",
           "$i": { ".validate": "$i.matches(/^[0-9]{1,2}$/) && newData.isNumber()" }
         },
         "players": {

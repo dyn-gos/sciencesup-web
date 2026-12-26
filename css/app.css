@@ -104,6 +104,8 @@ body.tv .big { width: min(9em, 22vh); } body.tv .prev { max-width: 900px; margin
 .board > div { padding: 1rem; text-align: center; color: #fff; background: linear-gradient(#0005, #0005) var(--c); border-radius: .6rem; opacity: .85; overflow-wrap: anywhere; }
 .board > div.on { opacity: 1; outline: 5px solid #ffc107; }
 .board strong { display: block; font-size: clamp(1rem, 2vw, 2rem); } .board b { font: clamp(2.2rem, 5vw, 5rem)/1 "Lilita One", sans-serif; }
+.cards-review { list-style: none; padding: 0; margin: 0; } .cards-review li { display: flex; align-items: center; gap: .75rem; padding: .5rem .75rem; background: #fff; border-top: 1px solid #0001; } .cards-review li > div { flex: 1; overflow-wrap: anywhere; } .cards-review .btn { flex: none; }
+.cards-review .out > div { opacity: .45; text-decoration: line-through; }
 /* Con los mandos de quien dirige, los puntos de los equipos tienen que caber sin desplazar la pantalla (proyector de 1280 × 720). */
 body.tv #actions .btn { padding: .3rem 1rem; font-size: 1.05rem; }
 @media (max-height: 850px) {
