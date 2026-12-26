@@ -54,7 +54,7 @@ header .tool[aria-expanded=true] { background: var(--blush); }
 .order .pick label { font: 2.4rem "Lilita One", sans-serif; color: var(--brand); }
 
 /* Tarjeta con dos caras */
-.flip { display: block; width: 100%; max-width: 500px; margin: 1rem auto; padding: 0; border: 0; background: none; perspective: 1200px; color: inherit; }
+.flip { display: block; width: 100%; max-width: 500px; margin: 0 auto 1rem; padding: 0; border: 0; background: none; perspective: 1200px; color: inherit; }
 .flip .faces { display: grid; transition: transform .3s; transform-style: preserve-3d; }
 .flip.clue .faces { transform: rotateY(180deg); }
 .c1 { --field: #6a4bb0; } .c2 { --field: #c2322d; } .c3 { --field: #ffbe00; --on: #16465f; } .c4 { --field: #94551f; } .c5 { --field: #3f7d20; }
@@ -74,6 +74,14 @@ header .tool[aria-expanded=true] { background: var(--blush); }
 #timer div { height: 100%; width: 100%; background: #198754; transition: width .25s linear; }
 #timer div.mid { background: #ffc107; } #timer div.low { background: #dc3545; }
 .star { color: #e0a800; }
+/* Ronda en curso (bajo la cabecera) y cambio de ronda */
+.round-bar { display: flex; align-items: center; justify-content: center; gap: .6rem; padding: .3rem 1rem; background: var(--ink); color: #fff; line-height: 1.1; }
+.round-bar img, .new-round img { flex: none; background: #fff; border-radius: 50%; } .round-bar img { width: 2.4rem; height: 2.4rem; padding: .5rem; }
+.round-bar strong { font: 1.3rem "Lilita One", sans-serif; } .round-bar span { padding: .15rem .6rem; background: var(--yellow); color: var(--ink); border-radius: 1rem; font-weight: 700; white-space: nowrap; }
+.new-round { display: flex; flex-direction: column; align-items: center; gap: 1rem; margin-bottom: 1rem; padding: 1.25rem 1rem; background: var(--ink); color: #fff; border-bottom: 8px solid var(--yellow); border-radius: 1.1rem; text-align: center; }
+.new-round img { width: 7rem; height: 7rem; padding: 1.5rem; } .new-round p { margin: 0; font-size: 1.1rem; } .new-round p:first-child { color: var(--yellow); font-weight: 700; } .new-round h1 { margin: .2rem 0 .4rem; color: #fff; font-size: 2.7rem; }
+.panel + .prev { margin-top: 1rem; }
+@media (min-width: 700px) { .new-round { flex-direction: row; justify-content: center; gap: 2rem; text-align: left; } }
 .big { width: min(12em, 50vw); }
 .round-icon { width: 8em; }
 .code { font: 3rem/1 "Lilita One", sans-serif; letter-spacing: .12em; color: var(--brand); }
@@ -112,6 +120,7 @@ details.letter { margin: .4rem 0; background: #fff; border-radius: .7rem; } deta
 body.tv .container { max-width: 1500px; }
 body.tv .tvmain { font-size: clamp(1rem, 1.6vw, 1.6rem); }
 body.tv h1 { font-size: clamp(1.8rem, 4vw, 3.6rem); } body.tv .who { font-size: clamp(1.5rem, 3.5vw, 3.2rem); }
+body.tv .round-bar { font-size: 1.6rem; } body.tv .round-bar strong { font-size: 2.2rem; } body.tv .round-bar img { width: 3.2rem; height: 3.2rem; padding: .65rem; } body.tv .new-round p { font-size: 1.6rem; }
 body.tv .live #left { font-size: clamp(6rem, 20vh, 15rem); } body.tv #timer { max-width: 900px; height: 1.6rem; }
 body.tv .code { font-size: clamp(3rem, 8vw, 7rem); } body.tv #qr svg { width: min(38vh, 70vw); }
 body.tv .big { width: min(9em, 22vh); } body.tv .prev { max-width: 900px; margin: 1rem auto; }
@@ -126,6 +135,6 @@ body.tv .big { width: min(9em, 22vh); } body.tv .prev { max-width: 900px; margin
 body.tv #actions .btn { padding: .3rem 1rem; font-size: 1.05rem; }
 @media (max-height: 850px) {
   body.tv .live #left { font-size: clamp(4rem, 14vh, 8rem); } body.tv #timer { height: 1rem; } body.tv .live p, body.tv .tvmain > p { margin-top: .4rem !important; margin-bottom: .3rem; }
-  body.tv h1 { font-size: clamp(1.6rem, 3vw, 2.6rem); } body.tv .who { font-size: clamp(1.3rem, 2.6vw, 2.4rem); }
+  body.tv h1 { font-size: clamp(1.6rem, 3vw, 2.6rem); } body.tv .container { padding-top: .5rem; } body.tv .round-bar img { width: 2.5rem; height: 2.5rem; padding: .5rem; } body.tv .new-round { padding: .6rem 1rem; } body.tv .new-round h1 { font-size: 3.2rem; } body.tv .new-round p { font-size: 1.4rem; } body.tv .who { font-size: clamp(1.3rem, 2.6vw, 2.4rem); }
   body.tv .board { margin: .7rem 0; } body.tv .board > div { padding: .4rem; } body.tv .board b { font-size: 3rem; } body.tv #qr svg { width: min(34vh, 70vw); }
 }

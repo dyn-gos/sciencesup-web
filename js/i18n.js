@@ -103,7 +103,9 @@ const en = {
   'Pasar turno': 'Skip turn', 'Pasa el turno si quien debe jugar no responde. Los aciertos de ese turno no se cuentan.': 'Skip the turn if the current player is not responding. Cards guessed in that turn are not counted.',
   'Terminar partida': 'End game', '¿Estás seguro?': 'Are you sure?', 'La partida se borrará para todos los jugadores.': 'The game will be deleted for all players.',
   'Saldrás de la partida y otra persona podrá ocupar tu puesto.': 'You will leave the game and somebody else can take your place.', 'No, volver': 'No, go back', 'Sí, terminar': 'Yes, end it', 'Sí, salir': 'Yes, leave', 'Sí, pasar turno': 'Yes, skip it', 'Entendido': 'Got it',
-  'Ronda 1. Describir': 'Round 1. Describe', 'Ronda 2. Sintetizar': 'Round 2. Summarise', 'Ronda 3. Replicar': 'Round 3. Act out',
+  '¡Nueva ronda!': 'New round!', 'Ronda {n} de 3': 'Round {n} of 3', 'Describir': 'Describe', 'Sintetizar': 'Summarise', 'Replicar': 'Act out', 'Los personajes son los mismos.': 'The characters are the same.',
+  'Describe con frases': 'Describe in sentences', 'Sin decir el nombre.': 'Without saying the name.', '¡Una sola palabra!': 'Just one word!', 'Sin frases ni gestos.': 'No sentences or gestures.',
+  '¡Solo mímica!': 'Mime only!', 'Sin hablar: puedes tararear o hacer sonidos.': 'No talking: you can hum or make sounds.',
   '¡Tu turno!': 'Your turn!', '¡Turno de tu equipo!': 'Your team’s turn!', '¡Turno de otro equipo!': 'Another team’s turn!',
   'En la próxima pantalla empezarán a salir las cartas de los científicos. <strong>Tienes que describir esos científicos</strong> a tus compañeros. <strong>Solo puedes pasar de carta una vez</strong>. Si no conoces al personaje, pulsa sobre la tarjeta para ver una pista: <strong>en esta ronda es gratis</strong>. ¿Preparado?':
     'The scientists’ cards will appear on the next screen. <strong>Describe each scientist</strong> to your teammates. <strong>You can skip only one card</strong>. If you don’t know the person, tap the card to see a clue: <strong>it is free in this round</strong>. Ready?',
