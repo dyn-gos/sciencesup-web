@@ -2,6 +2,6 @@
   "name": "sciencesup-web",
   "private": true,
   "type": "module",
-  "scripts": { "start": "python3 -m http.server 8123", "test": "node --test" },
-  "devDependencies": { "targaryen": "^3.1.0" }
+  "scripts": { "start": "python3 -m http.server 8123", "test": "node --test", "librerias": "node herramientas/librerias.mjs" },
+  "devDependencies": { "bootstrap": "5.3.9", "esbuild": "^0.28.2", "firebase": "13.5.1", "purgecss": "^9.1.0", "qrcode-generator": "^2.0.4", "targaryen": "^3.1.0" }
 }

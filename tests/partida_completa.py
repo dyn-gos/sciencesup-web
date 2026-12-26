@@ -1,6 +1,6 @@
 """Juega partidas completas con varias pestañas en modo de prueba (o, con EMULADOR=1, contra un Firebase simulado).
 Uso: python3 -m http.server 8123 &  python3 tests/partida_completa.py [carpeta_capturas]"""
-import os, sys, random
+import os, re, sys, random
 from playwright.sync_api import sync_playwright
 URL, OUT, EMU = 'http://localhost:8123/', (sys.argv[1] if len(sys.argv) > 1 else None), os.environ.get('EMULADOR')
 random.seed(4); logs = []
@@ -19,8 +19,7 @@ def context(b, lang, **k):
     js = lambda url, body: ctx.route(url, lambda r: r.fulfill(body=body, content_type='text/javascript'))
     if EMU:
         js('**/js/config.js', "export const firebaseConfig={apiKey:'x',databaseURL:'http://localhost:5555?ns=localhost'};")
-        js('**/firebase-auth.js', "export const getAuth=()=>({authStateReady:async()=>{},currentUser:{uid:window.UID}});")
-        js('**/firebase-database.js', "import * as R from './firebase-database.js?real'; export * from './firebase-database.js?real'; export const getDatabase=a=>{const d=R.getDatabase(a);R.connectDatabaseEmulator(d,'localhost',5555,{mockUserToken:{user_id:window.UID,sub:window.UID}});return d;};")
+        js(re.compile(r'/firebase-[\d.]+\.js$'), "import * as R from './firebase-13.5.1.js?real'; export * from './firebase-13.5.1.js?real'; export const getAuth=()=>({authStateReady:async()=>{},currentUser:{uid:window.UID}}); export const getDatabase=a=>{const d=R.getDatabase(a);R.connectDatabaseEmulator(d,'localhost',5555,{mockUserToken:{user_id:window.UID,sub:window.UID}});return d;};")
         ctx.add_init_script("try{window.UID=sessionStorage.UID||=crypto.randomUUID()}catch{}")
     else: js('**/js/config.js', 'export const firebaseConfig = null;')
     return ctx

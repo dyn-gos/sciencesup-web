@@ -3,7 +3,7 @@ import { createStore, createLocalStore } from './store.js';
 import { firebaseConfig } from './config.js';
 import { t, getLang, setLang } from './i18n.js';
 import { sound } from './sound.js';
-import { qrcode } from './vendor/qrcode.js';
+import { qrcode } from './vendor/qrcode-2.0.4.js';
 
 const $ = s => document.querySelector(s);
 const esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
@@ -16,7 +16,7 @@ const COLORS = ['#227dac', '#d6409f', '#e08a00', '#2e8b57'];
 const AWAY_MS = 21000;                                          // desconexión que permite relevar al anfitrión (las reglas piden 20 s)
 const TUTORIAL = 'https://view.genially.com/5e9b29026326780e1d0c850b';
 
-let store, local, scientists = [], byId = new Map();
+let store, local, scientists = [], alphabetical = [], byId = new Map();
 let code = null, room = null, unwatch = null, gone = false;     // partida abierta
 let turn = null, timer = null, busy = false, drawer = null;     // turno en curso y menús
 let tv = false, presence = null, alerted = '';                   // pantalla de clase, conexión propia y último aviso de turno
@@ -26,9 +26,17 @@ let dropped = null, pool = [];                                   // revisión de
 let installEvent = null, wake = null, online = true;
 
 /* ---------- utilidades ---------- */
+// Escribe en la página. Con los avisos del servidor (`quiet`) no se toca lo que no ha cambiado: menos trabajo y sin parpadeos.
+const painted = {};
+let quiet = false;
+function paint(sel, html) {
+  if (quiet && painted[sel] === html) return false;
+  $(sel).innerHTML = painted[sel] = html;
+  return true;
+}
 const num = n => n.toLocaleString(getLang());
 const star = '<span class="star" aria-hidden="true">★</span>';
-const actions = (...b) => { $('#actions').innerHTML = b.length ? `<div class="row g-2">${b.map(x => `<div class="col">${x}</div>`).join('')}</div>` : ''; document.documentElement.style.setProperty('--bar', $('#actions').offsetHeight + 'px'); };
+const actions = (...b) => { if (paint('#actions', b.length ? `<div class="row g-2">${b.map(x => `<div class="col">${x}</div>`).join('')}</div>` : '')) document.documentElement.style.setProperty('--bar', $('#actions').offsetHeight + 'px'); };
 const btn = (label, act, kind = 'primary', extra = '') => `<button type="button" class="btn btn-lg btn-${kind}" data-act="${act}" ${extra}>${label}</button>`;
 const link = (label, href, kind = 'primary') => `<a class="btn btn-lg btn-${kind}" href="${href}">${label}</a>`;
 const cleanName = (s, max = 24) => s.replace(/[^\p{L}\p{N} .,_-]/gu, '').replace(/\s+/g, ' ').trim().slice(0, max).trim();
@@ -53,8 +61,26 @@ const everyone = () => Object.keys(room.slots).every(k => room.players?.[k]);
 // Última ronda cuyo marcador ya he visto. Al entrar en una partida (o en una revancha) se parte de la ronda actual.
 const seenKey = () => `seen:${code}:${room.state.game || 1}`;
 const seen = v => { if (v === undefined) { v = sessionStorage.getItem(seenKey()); if (v !== null) return Number(v); v = room.state.round; } sessionStorage.setItem(seenKey(), v); return v; };
+// El código QR se calcula una vez por partida, aunque la sala se redibuje con cada alumno que entra.
+let qr = {};
+function qrSvg() {
+  const url = shareUrl();
+  if (qr.url !== url) { const q = qrcode(0, 'M'); q.addData(url); q.make(); qr = { url, svg: q.createSvgTag({ scalable: true, margin: 2 }) }; }
+  return qr.svg;
+}
 const shareUrl = () => `${location.origin}${location.pathname}#/p/${code}`;
-async function needStore() { if (!store) { store = await createStore(firebaseConfig); listenConnection(); } }
+// Firebase se carga en segundo plano: ni la portada ni la partida en un solo móvil lo esperan. Si falla, se reintenta al hacer falta.
+let connecting;
+const needStore = () => connecting ||= createStore(firebaseConfig).then(s => { store = s; listenConnection(); notice(); }).catch(e => { connecting = null; throw e; });
+// Los personajes se piden al arrancar, pero solo los esperan las pantallas que los usan.
+let loading;
+const needData = () => loading ||= fetch('data/scientists.json').then(r => r.json()).then(list => {
+  for (const s of list) { s.key = plain(s.f); s.find = plain(`${s.n} ${s.f}`); byId.set(s.id, s); }
+  const { compare } = new Intl.Collator();
+  alphabetical = [...list].sort((a, b) => compare(a.key, b.key));
+  alphabetical.forEach((s, i) => { s.pos = i; });
+  scientists = list;
+}).catch(e => { loading = null; throw e; });
 
 function dialog(title, text, buttons = [[t('Entendido'), true, 'primary']]) {
   const d = $('#dialog');
@@ -73,9 +99,9 @@ const fail = e => { console.error(e); return dialog(t('Algo ha ido mal'), t('Com
 function header() {
   const inGame = room && (mySlot() || leading());
   const tool = (id, icon, label) => `<button class="tool" data-drawer="${id}" aria-expanded="${drawer === id}" aria-label="${label}" title="${label}">${icon}</button>`;
-  $('#top').innerHTML = `<nav><a class="logo" href="#/" aria-label="${t('Inicio')}"><img src="img/button.svg" alt="Science's Up!"></a>
+  paint('#top', `<nav><a class="logo" href="#/" aria-label="${t('Inicio')}"><img src="img/button.svg" alt="Science's Up!"></a>
     ${inGame ? tool('scores', '★', t('Puntuaciones')) : ''}${inGame && isHost() ? tool('admin', '⚙', t('Administrar partida')) : ''}${tool('menu', '☰', t('Menú'))}</nav>
-    ${drawer ? `<div id="drawer">${{ menu, scores: scorePanel, admin }[drawer]()}</div>` : ''}`;
+    ${drawer ? `<div id="drawer">${{ menu, scores: scorePanel, admin }[drawer]()}</div>` : ''}`);
 }
 const menu = () => `<div class="links">
   ${[['#/', 'Inicio'], ['#/tutorial', 'Tutorial'], ['#/rules', 'Reglas'], ['#/bio', 'Biografías'], ['#/about', 'Acerca de'], ['#/privacy', 'Privacidad']].map(([h, l]) => `<a class="btn btn-light" href="${h}">${t(l)}</a>`).join('')}
@@ -122,13 +148,12 @@ setInterval(() => {
 }, 250);
 
 /* ---------- pantallas fuera de la partida ---------- */
-const view = html => { $('#app').innerHTML = html; };
+const view = html => paint('#app', html);
 function home() {
-  const last = localStorage.getItem('last');
   const ios = /iphone|ipad/i.test(navigator.userAgent) && !navigator.standalone;
   // Firefox no avisa a la web de que se puede instalar, así que no hay botón posible: se explica cómo hacerlo.
   const firefox = /firefox\//i.test(navigator.userAgent) && !matchMedia('(display-mode: standalone)').matches;
-  view(`<div class="panel text-center"><img src="img/Logo.png" class="img-fluid" alt="Science's Up!" width="430">
+  view(`<div class="panel text-center"><img src="img/Logo.webp" class="img-fluid" alt="Science's Up!" width="430">
     <p class="h4 text-secondary">${t('Un juego para conocer a las personas que han hecho Ciencia')}</p>
     <p class="mt-3 mb-1">${t('Por equipos, consigue que los tuyos adivinen personajes de la ciencia: primero con frases, luego con una sola palabra y al final con mímica.')}</p><p><a href="#/rules">${t('Cómo se juega')}</a></p><p class="mt-3 mb-0">DyNGoS · <a href="#/privacy">${t('Privacidad')}</a></p></div>
     <div id="resume"></div>
@@ -136,8 +161,12 @@ function home() {
     ${ios ? `<p class="text-center text-secondary mt-3">📲 ${t('En iPhone o iPad: pulsa el botón Compartir de Safari y elige «Añadir a pantalla de inicio».')}</p>` : ''}
     ${firefox ? `<p class="text-center text-secondary mt-3">📲 ${/android/i.test(navigator.userAgent) ? t('En Firefox: abre el menú ⋮ y elige «Instalar» o «Añadir a pantalla de inicio».') : t('Para instalar el juego en el ordenador, abre esta página en Chrome o Edge.')}</p>` : ''}`);
   actions(link(t('Unirme a una partida'), '#/join'), link(t('Crear una partida'), '#/create'));
-  const from = last === SOLO ? local : store;
-  if (last && from) from.get(last).then(r => {
+  resume();
+}
+// Aviso de partida a medias en la portada. Si es en línea, aparece cuando Firebase está listo.
+function resume() {
+  const last = localStorage.getItem('last'), from = last === SOLO ? local : store;
+  if (last && from && $('#resume')) from.get(last).then(r => {
     if (!r || last !== SOLO && !(r.cfg.led && r.host === store.uid) && !Object.values(r.players || {}).some(p => p.uid === store.uid)) return localStorage.removeItem('last');
     if ($('#resume')) $('#resume').innerHTML = `<div class="alert alert-success mt-3 d-flex flex-wrap gap-2 align-items-center justify-content-between">${t('Tienes una partida a medias.')} <a class="btn btn-success" href="#/p/${last}">${t('Volver a la partida')}</a></div>`;
   }).catch(() => {});
@@ -226,8 +255,8 @@ function biographies() {
 }
 function bioList() {
   const q = plain(bio.q);
-  const list = scientists.filter(s => bio.fields.includes(s.c) && bio.g.includes(s.g) && (!q || plain(`${s.n} ${s.f}`).includes(q))).sort((a, b) => plain(a.f).localeCompare(plain(b.f)));
-  const groups = Object.groupBy ? Object.groupBy(list, s => plain(s.f)[0].toUpperCase()) : list.reduce((o, s) => { (o[plain(s.f)[0].toUpperCase()] ||= []).push(s); return o; }, {});
+  const list = alphabetical.filter(s => bio.fields.includes(s.c) && bio.g.includes(s.g) && (!q || s.find.includes(q)));
+  const groups = Object.groupBy ? Object.groupBy(list, s => s.key[0].toUpperCase()) : list.reduce((o, s) => { (o[s.key[0].toUpperCase()] ||= []).push(s); return o; }, {});
   $('#biolist').innerHTML = `<p class="text-secondary">${list.length} ${t('biografías')}</p>` + Object.entries(groups).map(([l, a]) =>
     `<details class="letter" ${q ? 'open' : ''}><summary>${l}</summary><div>${a.map(s => `<a class="d-block py-1" target="_blank" rel="noopener" href="${esc(bioUrl(s))}">${esc(s.f)}${s.n ? ', ' + esc(s.n) : ''}</a>`).join('')}</div></details>`).join('');
 }
@@ -278,7 +307,7 @@ function openRoom(c, asTv = false) {
     }
     if (tv && !r.cfg.led) { closeRoom(); history.replaceState(null, '', '#/join'); header(); return join(t('La pantalla de clase solo funciona con partidas creadas en modo clase.')); }
     const wasIn = room && mySlot();
-    room = r; first = false;
+    room = r;
     const me = mySlot(), lead = leading();
     if ((me || lead) && r.state.phase !== 'end' && localStorage.getItem('last') !== c) localStorage.setItem('last', c);
     if (me && !wasIn) { seen(); restoreTurn(); }
@@ -288,7 +317,8 @@ function openRoom(c, asTv = false) {
     // Mientras juego no se redibuja la tarjeta con cada aviso, salvo que el turno haya cambiado.
     if (turn && turn.turn !== r.state.turn) stopTurn();
     notice();
-    if (turn) header(); else game();
+    quiet = !first; first = false;
+    try { if (turn) header(); else game(); } finally { quiet = false; }
   });
 }
 function trackPresence(slot) {
@@ -350,9 +380,8 @@ function joinRoom() {
   actions(link(t('Volver'), '#/', 'secondary'), btn(t('Entrar en la partida'), 'joinRoom', 'success'));
 }
 function lobby() {
-  const qr = qrcode(0, 'M'); qr.addData(shareUrl()); qr.make();
   view(`<div class="panel text-center"><h1>${isHost() ? t('¡Partida creada!') : t('Entrar a una partida')}</h1><hr>
-    <p class="mb-1">${t('Código de partida')}</p><p class="code">${code}</p><div id="qr">${qr.createSvgTag({ scalable: true, margin: 2 })}</div>
+    <p class="mb-1">${t('Código de partida')}</p><p class="code">${code}</p><div id="qr">${qrSvg()}</div>
     <p class="alert alert-primary mt-3"><strong>${t('¡Invita al resto de jugadores!')}</strong> ${t('Comparte con ellos el código o el enlace de la partida. También pueden escanear el código QR.')}</p>
     <div class="d-flex flex-wrap gap-2 justify-content-center mb-3"><a class="btn btn-success" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(`${t("Únete a la partida de Science's Up:")} ${shareUrl()}`)}"><img src="img/whatsapp_icon.svg" width="22" alt=""> WhatsApp</a>
     ${navigator.share ? `<button class="btn btn-secondary" data-act="share">${t('Compartir')}</button>` : ''}<button class="btn btn-secondary" data-act="copy">${t('Copiar enlace')}</button></div>
@@ -361,7 +390,7 @@ function lobby() {
   actions(...isHost() ? [btn(t('Cancelar partida'), 'close', 'danger'), btn(t('Empezar ya'), 'begin', 'success')] : [btn(t('Salir'), 'leave', 'danger')]);
 }
 // La lista en texto, para pegarla o enviarla. Al final de la partida incluye los que más costaron.
-const byName = ids => ids.map(id => byId.get(id)).filter(Boolean).sort((a, b) => plain(a.f).localeCompare(plain(b.f)));
+const byName = ids => ids.map(id => byId.get(id)).filter(Boolean).sort((a, b) => a.pos - b.pos);
 function listText() {
   const list = byName(dropped ? pool.filter(id => !dropped.has(id)) : room.cards), hard = room.state.phase === 'end' ? G.hardest(room.state).map(id => byId.get(id)).filter(Boolean) : [];
   return [`Science's Up! · ${t('Personajes de esta partida')} (${list.length})`,
@@ -414,8 +443,7 @@ function tvScreen(lead = false) {
   let main;
   if (end) main = `<img class="big" src="img/win.svg" alt=""><h1>${winnerText(win)}</h1>${hardList()}${listBtns()}`;
   else if (!started()) {
-    const qr = qrcode(0, 'M'); qr.addData(shareUrl()); qr.make();
-    main = `<div class="tvlobby"><div><h1>${t('¡Únete a la partida!')}</h1><p class="code">${code}</p><div id="qr">${qr.createSvgTag({ scalable: true, margin: 2 })}</div><p>${esc(location.host + location.pathname)}</p></div><div class="text-start">${people(false)}</div></div>`;
+    main = `<div class="tvlobby"><div><h1>${t('¡Únete a la partida!')}</h1><p class="code">${code}</p><div id="qr">${qrSvg()}</div><p>${esc(location.host + location.pathname)}</p></div><div class="text-start">${people(false)}</div></div>`;
   } else {
     const left = G.pending(room.cards, s).length - (liveTurn()?.hits || 0);
     main = `<h1>${t(TITLES[s.round])}</h1><p class="who">${teamTag(act.team)} · <strong>${esc(slotName(s.active) || t('Pendiente'))}</strong></p>
@@ -507,9 +535,9 @@ const removed = () => {
 };
 const enterCode = page => { const c = $('#code').value; /^\d{6}$/.test(c) ? go(`#/${page}/${c}`) : join(t('El código introducido no existe, por favor introduce un código correcto.')); };
 const acts = {
-  lang: v => { setLang(v); render(); },
+  lang: v => { setLang(v); route(); },
   mute: () => { sound.toggle(); header(); },
-  install: async () => { installEvent.prompt(); await installEvent.userChoice; installEvent = null; render(); },
+  install: async () => { installEvent.prompt(); await installEvent.userChoice; installEvent = null; route(); },
   toConfirm: () => { readCfg(); return cfg.fields.length ? go('#/confirm') : dialog(t('No hay ningún campo científico seleccionado'), t('Por favor, selecciona al menos un campo científico')); },
   createRoom: async () => {
     const { solo: one, names, sizes: wanted, ...rest } = cfg, { led } = cfg, sizes = one ? wanted.map(() => 1) : led ? wanted.map(() => G.CLASS_TEAM) : wanted;
@@ -621,37 +649,42 @@ document.addEventListener('change', e => {
   else if (x.dataset.bio) { const on = [...document.querySelectorAll(`[data-bio=${x.dataset.bio}]:checked`)].map(i => i.value); bio[x.dataset.bio] = x.dataset.bio === 'g' ? on : on.map(Number); bioList(); }
 });
 document.addEventListener('visibilitychange', keepAwake);
-addEventListener('beforeinstallprompt', e => { e.preventDefault(); installEvent = e; if (location.hash.length < 3) render(); });
+addEventListener('beforeinstallprompt', e => { e.preventDefault(); installEvent = e; if (location.hash.length < 3) route(); });
 
 /* ---------- navegación ---------- */
+const loadingView = () => { header(); actions(); view(`<p class="text-center mt-5">${t('Cargando…')}</p>`); };
+const pages = { create, confirm: () => cfg.fields.length ? confirm() : create(), join: () => join(), rules, tutorial, bio: biographies, about, privacy };
 async function render() {
-  const [, page, arg] = (location.hash || '#/').split('/');
-  if (page === 'p' && arg === SOLO) { header(); openRoom(SOLO); return notice(); }
-  if ((page === 'p' || page === 'tv') && /^\d{6}$/.test(arg)) {
-    const here = location.hash;
-    if (!store) { closeRoom(); header(); actions(); view(`<p class="text-center mt-5">${t('Cargando…')}</p>`); await needStore().catch(fail); if (!store) return go('#/'); if (location.hash !== here) return; }
+  const here = location.hash, [, page, arg] = (here || '#/').split('/');
+  const shared = (page === 'p' || page === 'tv') && /^\d{6}$/.test(arg), alone = page === 'p' && arg === SOLO;
+  if (!shared && !alone) closeRoom();
+  if ((shared || alone || ['create', 'confirm', 'bio'].includes(page)) && !byId.size) {
+    loadingView();
+    await needData();
+    if (location.hash !== here) return;
+  }
+  if (alone) { header(); openRoom(SOLO); return notice(); }
+  if (shared) {
+    if (!store) { closeRoom(); loadingView(); await needStore().catch(fail); if (!store) return go('#/'); if (location.hash !== here) return; }
     notice(); header(); return openRoom(arg, page === 'tv');
   }
-  closeRoom(); notice(); header();
-  ({ create, confirm: () => cfg.fields.length ? confirm() : create(), join: () => join(), rules, tutorial, bio: biographies, about, privacy }[page] || home)();
+  notice(); header();
+  (pages[page] || home)();
 }
+const route = () => render().catch(e => {
+  console.error(e);
+  view(`<div class="panel text-center"><h1>${t('Algo ha ido mal')}</h1><p>${t('Comprueba la conexión a internet y vuelve a intentarlo.')}</p></div>`);
+});
 function listenConnection() {
   online = true;
   // Al arrancar Firebase tarda un instante en conectar; solo se avisa si el corte dura.
   let wait; store.onConnection(ok => { clearTimeout(wait); if (ok) { online = true; notice(); } else wait = setTimeout(() => { online = false; notice(); }, 4000); });
 }
-addEventListener('hashchange', () => { drawer = null; scrollTo(0, 0); render(); });
+addEventListener('hashchange', () => { drawer = null; scrollTo(0, 0); route(); });
 
-try {
-  view(`<p class="text-center mt-5">${t('Cargando…')}</p>`);
-  // Sin Firebase (por ejemplo, sin internet) se puede seguir jugando con un solo móvil.
-  local = await createLocalStore();
-  [store, scientists] = await Promise.all([createStore(firebaseConfig).catch(e => (console.warn('Firebase:', e.message), null)), fetch('data/scientists.json').then(r => r.json())]);
-  byId = new Map(scientists.map(s => [s.id, s]));
-  if (store) listenConnection(); else { online = false; }
-  render();
-} catch (e) {
-  console.error(e);
-  view(`<div class="panel text-center"><h1>${t('Algo ha ido mal')}</h1><p>${t('Comprueba la conexión a internet y vuelve a intentarlo.')}</p></div>`);
-}
+local = await createLocalStore();
+needData().catch(() => {});          // si falla, se vuelve a pedir en la pantalla que los necesite
+route();
+// Sin Firebase (por ejemplo, sin internet) se puede seguir jugando con un solo móvil.
+needStore().then(resume, e => { console.warn('Firebase:', e.message); online = false; notice(); });
 navigator.serviceWorker?.register('sw.js').catch(e => console.warn('SW', e));

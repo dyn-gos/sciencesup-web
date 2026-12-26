@@ -38,10 +38,19 @@ GitHub → Settings → Pages → rama `main`, carpeta `/ (root)`. Con el plan g
 | `js/sound.js` | Música y efectos, sintetizados |
 | `data/scientists.json` | 835 científicos: `n` nombre, `f` apellidos, `a` logro, `e` logro en inglés, `c` campo (1–5), `p` bandera, `b`/`d` nacimiento y muerte (`*` = vive), `g` género, `l` dificultad (1–3), `u` biografía, `z`/`y` premio y año |
 | `database.rules.json` | Permisos de la base de datos |
-| `sw.js` | Instalación en el móvil y apertura sin conexión |
+| `sw.js` | Instalación en el móvil y juego sin conexión |
+| `herramientas/librerias.mjs` | Genera `js/vendor/` y `css/bootstrap.min.css`, recortados a lo que usa el juego |
 
 De cada jugador solo se guarda el nombre que escribe, un identificador anónimo y si está conectado. Las partidas de más de 12 horas
 se borran al crear una nueva.
+
+## Actualizar librerías
+
+    npm install && npm run librerias
+
+Hay que hacerlo al cambiar de versión y también **si se usa una clase de Bootstrap que antes no se usaba** (si no, no tendrá estilo).
+Los móviles guardan `js/vendor/`, `img/` y `fonts/` sin volver a preguntar: si uno de esos archivos cambia sin cambiar de nombre, hay
+que subir el número de `CACHE` en `sw.js`.
 
 ## Modos de juego
 
@@ -65,12 +74,12 @@ internet (por ejemplo, la wifi de un aula). Si se supera algún límite, la app 
 
 ## Pruebas
 
-    npm install && npm test                 # reglas del juego, permisos y traducciones
+    npm install && npm test                 # reglas del juego, permisos, traducciones y archivos
     npm start & python3 tests/partida_completa.py   # partidas completas (necesita Playwright y Chrome)
 
 ## Licencia
 
 Como la aplicación original, se distribuye con la licencia del archivo `LICENSE` (Creative Commons BY-NC-ND), con los
 autores que aparecen en «Acerca de». Esta versión se publica con el acuerdo de todos ellos. Bibliotecas incluidas:
-Bootstrap y qrcode-generator (MIT), Firebase (Apache 2.0); tipografías Titillium Web, Homemade Apple y Lilita One, de
+Bootstrap y qrcode-generator (MIT), Firebase (Apache 2.0), recortadas a partir de los paquetes oficiales; tipografías Titillium Web, Homemade Apple y Lilita One, de
 Google Fonts.

@@ -1,21 +1,31 @@
-// Primero la red y, si falla, la copia guardada: siempre se ve la última versión publicada
+// Código y datos: primero la red y, si falla, la copia guardada. Así siempre se ve la última versión publicada
 // y no hay que acordarse de cambiar ningún número al actualizar.
-const CACHE = 'sciencesup';
-const CORE = ['./', 'css/bootstrap.min.css', 'css/app.css', 'js/app.js', 'js/game.js', 'js/store.js', 'js/i18n.js', 'js/sound.js', 'js/config.js',
-  'js/vendor/qrcode.js', 'data/scientists.json', 'img/Logo.png', 'img/button.svg', 'manifest.webmanifest'];
-self.addEventListener('install', e => { self.skipWaiting(); e.waitUntil(caches.open(CACHE).then(c => c.addAll(CORE.map(u => new Request(u, { cache: 'no-cache' }))))); });
-self.addEventListener('activate', e => e.waitUntil(self.clients.claim()));
+// Imágenes, letras y librerías: se guardan y no se vuelven a pedir. Si alguna cambia sin cambiar de nombre, hay que subir el número de CACHE.
+const CACHE = 'sciencesup-2';
+const CODE = ['./', 'css/bootstrap.min.css', 'css/app.css', 'js/app.js', 'js/game.js', 'js/store.js', 'js/i18n.js', 'js/sound.js', 'js/config.js',
+  'data/scientists.json', 'manifest.webmanifest'];
+// Lo necesario para jugar sin internet con un solo móvil.
+const FIXED = ['js/vendor/qrcode-2.0.4.js', 'img/Logo.webp',
+  ...['button', 'dur20', 'dur30', 'dur40', 'level1', 'level2', 'level3', 'field1', 'field2', 'field3', 'field4', 'field5', 'round1', 'round2', 'round3', 'win'].map(n => `img/${n}.svg`),
+  ...['titillium-web-latin-400-normal', 'titillium-web-latin-600-normal', 'titillium-web-latin-700-normal', 'homemade-apple-latin-400-normal', 'lilita-one-latin-400-normal'].map(n => `fonts/${n}.woff2`)];
+self.addEventListener('install', e => {
+  self.skipWaiting();
+  e.waitUntil(caches.open(CACHE).then(c => c.addAll([...CODE.map(u => new Request(u, { cache: 'no-cache' })), ...FIXED])));
+});
+self.addEventListener('activate', e => e.waitUntil(Promise.all([
+  self.clients.claim(), caches.keys().then(keys => Promise.all(keys.filter(k => k !== CACHE).map(k => caches.delete(k))))
+])));
 self.addEventListener('fetch', e => {
   const url = new URL(e.request.url);
   if (e.request.method !== 'GET' || url.origin !== location.origin) return;
-  const fixed = /\/(img|fonts|print)\//.test(url.pathname);
+  const fixed = /\/(img|fonts|print|vendor)\//.test(url.pathname), key = url.origin + url.pathname;      // sin lo que siga a «?», para no guardar copias repetidas
   e.respondWith((async () => {
-    const cache = await caches.open(CACHE), saved = await cache.match(e.request, { ignoreSearch: true });
+    const cache = await caches.open(CACHE), saved = await cache.match(key);
     if (fixed && saved) return saved;
     try {
       // Se pregunta siempre al servidor: así no se mezclan archivos de dos versiones tras una actualización.
       const res = await fetch(e.request, fixed ? {} : { cache: 'no-cache' });
-      if (res.status === 200) cache.put(e.request, res.clone());
+      if (res.status === 200) e.waitUntil(cache.put(key, res.clone()));
       return res;
     } catch (err) {
       if (saved) return saved;

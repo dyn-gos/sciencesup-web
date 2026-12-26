@@ -49,7 +49,7 @@ header .tool[aria-expanded=true] { background: #e9ecef; }
 .face.back { transform: rotateY(180deg); }
 .face .what { min-height: 4em; padding: .75rem 1rem 0; font-weight: 600; }
 .face .who { position: relative; flex: 1; display: grid; place-content: center; padding: .5rem 1rem; }
-.face .who::before { content: ""; position: absolute; inset: 0 0 15%; background: url(../img/Logo.png) center/contain no-repeat; filter: blur(3px) opacity(20%); }
+.face .who::before { content: ""; position: absolute; inset: 0 0 15%; background: url(../img/Logo.webp) center/contain no-repeat; filter: blur(3px) opacity(20%); }
 .face .who > * { position: relative; }
 .face .name { font-size: clamp(1.7rem, 8vw, 2.5rem); font-weight: 600; line-height: 1.15; overflow-wrap: anywhere; }
 .face .foot { display: flex; justify-content: space-between; align-items: center; min-height: 3em; padding: .5rem 1rem; color: #555; }

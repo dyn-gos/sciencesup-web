@@ -73,17 +73,12 @@ class FirebaseStore {
   demo = false;
   constructor(config) { this.config = config; }
   async init() {
-    const [app, auth, db] = await Promise.all([
-      import('./vendor/firebase-app.js'), import('./vendor/firebase-auth.js'), import('./vendor/firebase-database.js')
-    ]);
-    this.f = db;
-    const a = app.initializeApp(this.config);
-    this.db = db.getDatabase(a);
-    const au = auth.getAuth(a);
-    await au.authStateReady();                 // recupera la identidad anónima de la última visita
-    this.uid = (au.currentUser || (await auth.signInAnonymously(au)).user).uid;
+    const f = this.f = await import('./vendor/firebase-13.5.1.js'), app = f.initializeApp(this.config), auth = f.getAuth(app);
+    this.db = f.getDatabase(app);
     this.offset = 0;
-    db.onValue(this.#ref('.info/serverTimeOffset'), s => { this.offset = s.val() || 0; });
+    await auth.authStateReady();               // recupera la identidad anónima de la última visita
+    this.uid = (auth.currentUser || (await f.signInAnonymously(auth)).user).uid;
+    f.onValue(this.#ref('.info/serverTimeOffset'), s => { this.offset = s.val() || 0; });
   }
   #ref(path) { return this.f.ref(this.db, path); }
   now() { return Date.now() + this.offset; }

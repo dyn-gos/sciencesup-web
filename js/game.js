@@ -45,8 +45,7 @@ export function newState(sizes, { team = 1, game = 1, turn = 0 } = {}) {
 }
 export const randomTeam = sizes => 1 + Math.floor(Math.random() * sizes.length);
 
-export const isResolved = (state, id) => !!(state.resolved && state.resolved[`c${id}`]);
-export const pending = (cards, state) => cards.filter(id => !isResolved(state, id));
+export const pending = (cards, state) => cards.filter(id => !state.resolved?.[`c${id}`]);
 
 // Primer puesto ocupado del equipo a partir del último que jugó. `present`: puestos ocupados (o null = todos).
 function nextInTeam(state, sizes, team, present) {
