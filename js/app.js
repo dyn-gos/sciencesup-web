@@ -109,9 +109,11 @@ function header() {
 }
 // Ronda en curso, siempre a la vista bajo la cabecera. `cut`: la ronda acaba de cambiar.
 const roundOf = n => t('Ronda {n} de 3', { n });
-const roundBar = () => started() && room.state.phase !== 'end' ? `<div class="round-bar"><img src="img/round-${room.state.round}.svg" alt=""><strong>${t(ROUND[room.state.round])}</strong><span>${roundOf(room.state.round)}</span></div>` : '';
+const roundBar = () => started() && room.state.phase !== 'end' && !closing() ? `<div class="round-bar"><img src="img/round-${room.state.round}.svg" alt=""><strong>${t(ROUND[room.state.round])}</strong><span>${roundOf(room.state.round)}</span></div>` : '';
 // Aún no ha jugado nadie: la primera ronda se presenta igual que las demás.
 const opening = () => room.state.round === 1 && room.state.phase === 'ready' && Object.values(room.state.last).every(n => !n);
+// Cada cambio de ronda son dos pantallas en el móvil: el cierre (último turno y puntos) y el cartel de la nueva. `seen` guarda por cuál va: n - ½, cierre visto; n, cartel visto.
+const closing = () => code !== TOUR && !tv && !!mySlot() && room.state.phase !== 'end' && room.state.round > 1 && seen() < room.state.round - .5;
 const cut = () => opening() || room.state.phase === 'ready' && room.state.prev?.round < room.state.round;
 const newRound = n => `<div class="new-round"><img src="img/round-${n}.svg" alt=""><div><p>${t(n === 1 ? '¡Empezamos!' : '¡Nueva ronda!')}</p><h1>${t(RULE[n][0])}</h1><p>${t(RULE[n][1])} ${t(n === 1 ? 'Fijaos bien en los personajes: se repiten en las tres rondas.' : 'Los personajes son los mismos.')}</p></div></div>`;
 // En partida el menú se reduce y las reglas se abren encima, para no salir del juego.
@@ -276,7 +278,7 @@ const STEPS = [
   { show: () => card(), at: ['.clock'], text: () => t('Aquí ves el <strong>tiempo que te queda</strong>. Ahora está parado, pero en la partida corre.') },
   { show: () => card(), at: ['[data-act=guessed]'], tap: '[data-act=guessed]', before: freeze, pause: 700, text: () => t('¿Lo han adivinado? <strong>Pulsa «¡Acertada!»</strong>: sumas un punto y sale otra carta.') },
   { show: () => card(false, 1), at: ['[data-act=foul]', '[data-act=pass]'], text: () => t('<strong>«¡Pasar!»</strong> cambia de carta; en la primera ronda, solo una vez por turno. <strong>«Falta»</strong> es para cuando se dice el nombre: la carta vuelve al mazo sin puntuar.') },
-  { show: () => { example({ round: 2, turn: 4, scores: { t1: { r1: 3, r2: 0, r3: 0 }, t2: { r1: 2, r2: 0, r3: 0 } } }); scoreboard(false); }, at: ['.new-round'], text: () => t('Al acertar todas las cartas cambia la ronda, <strong>con los mismos personajes</strong>: primero con frases, luego con una sola palabra y al final con mímica.') },
+  { show: () => { example({ round: 2, turn: 4, scores: { t1: { r1: 3, r2: 0, r3: 0 }, t2: { r1: 2, r2: 0, r3: 0 } } }); startRound(); }, at: ['.new-round'], text: () => t('Al acertar todas las cartas cambia la ronda, <strong>con los mismos personajes</strong>: primero con frases, luego con una sola palabra y al final con mímica.') },
   { show: () => { example({ round: 3, turn: 9, phase: 'end', scores: { t1: { r1: 3, r2: 2, r3: 3 }, t2: { r1: 2, r2: 3, r3: 2 } } }); scoreboard(true); }, at: ['.podium'], text: () => t('<strong>Gana quien suma más puntos</strong> entre las tres rondas. ¡Ya sabéis jugar!') }
 ];
 async function tutorial() {
@@ -399,7 +401,7 @@ function game() {
   if (!me) return joinRoom();
   if (s.phase === 'end') { localStorage.removeItem('last'); alertTurn(false); return scoreboard(true); }
   if (!started()) return lobby();
-  if (s.round > seen()) return s.round === 1 ? firstRound() : scoreboard(false);
+  if (s.round > seen()) return closing() ? scoreboard(false) : startRound();
   const mine = G.parseSlot(me), act = G.parseSlot(s.active);
   alertTurn(s.active === me && !turn);
   if (s.active === me) return turn ? play() : intro(solo() ? t('Turno de {team}', { team: teamTag(act.team) }) : t('¡Tu turno!'), DO[s.round], true);
@@ -463,15 +465,15 @@ const DO = {
 };
 const cardList = cards => Object.entries(cards || {}).map(([k, p]) => { const s = byId.get(+k.slice(1)); return s ? esc(fullName(s)) + (p < 1 ? ' ½' : '') : ''; }).filter(Boolean).join(', ');
 // Lo que pasó en el turno anterior.
-function summary() {
+function summary(title = 'Turno anterior') {
   const p = room.state.prev;
   if (!p) return '';
   const { team } = G.parseSlot(p.slot), who = solo() ? '' : ` · ${esc(slotName(p.slot) || t('Pendiente'))}`;
-  return `<div class="prev"><small>${t('Turno anterior')}</small><div>${teamTag(team)}${who}: <strong>+${num(p.points)}</strong> ${star}</div><div class="names">${cardList(p.cards) || t('Ningún acierto')}</div></div>`;
+  return `<div class="prev"><small>${t(title)}</small><div>${teamTag(team)}${who}: <strong>+${num(p.points)}</strong> ${star}</div><div class="names">${cardList(p.cards) || t('Ningún acierto')}</div></div>`;
 }
 function intro(title, text, mine) {
   const s = room.state, act = G.parseSlot(s.active);
-  view(`${summary()}<div class="panel text-center ${mine ? 'mine' : ''}" style="--c:${COLORS[act.team - 1]}"><img class="round-icon" src="img/round-${s.round}.svg" alt=""><h1>${t(RULE[s.round][0])}</h1><hr><h2>${title}</h2>
+  view(`${s.prev?.round === s.round ? summary() : ''}<div class="panel text-center ${mine ? 'mine' : ''}" style="--c:${COLORS[act.team - 1]}"><img class="round-icon" src="img/round-${s.round}.svg" alt=""><h1>${t(RULE[s.round][0])}</h1><hr><h2>${title}</h2>
     ${solo() ? `<p class="h5">${t('Pasa el móvil a quien vaya a describir. Que nadie más mire la pantalla.')}</p>` : ''}<p>${t(text)}</p>
     ${mine ? '' : `<p class="h5 mb-0">${t('Juega')} <strong>${esc(slotName(s.active) || t('Pendiente'))}</strong> · ${teamTag(act.team)}</p>`}</div>`);
   mine ? actions(btn(t('¡Sí! Empezar a jugar'), 'startTurn', 'success')) : actions();
@@ -583,21 +585,21 @@ function hardList() {
   return list.length ? `<h2 class="h5 mt-4">🧠 ${t('Los que más se resistieron')}</h2><p class="names">${list.map(s => bioLink(s)).join(' · ')}</p>` : '';
 }
 const played = () => `<details class="letter mt-3" open><summary>${t('Personajes de esta partida')} (${room.cards.length})</summary><div class="text-start">${byName(room.cards).map(s => `<p class="mb-2">${bioLink(s)}<br><small>${esc(clueOf(s))}</small></p>`).join('')}</div></details>`;
-function firstRound() { view(newRound(1)); actions(btn(t('Comenzar la primera ronda'), 'nextRound', 'success')); }
+function startRound() { const n = room.state.round; view(newRound(n)); actions(btn(n === 1 ? t('Comenzar la primera ronda') : t('Comenzar la ronda {n}', { n }), 'nextRound', 'success')); }
 function scoreboard(final) {
   const s = room.state, mine = solo() || leading() ? 0 : G.parseSlot(mySlot()).team, win = G.winners(s.scores), won = win.includes(mine);
   const points = num(G.total(s.scores['t' + win[0]]));
   // Al final, primero el podio y después la tabla.
   const top = final ? `<div class="text-center"><h1>${won && win.length === 1 ? t('¡Enhorabuena!') : winnerText(win)}</h1>${podium(s.scores)}
     <p class="h5 mb-3">${win.length > 1 ? t(won ? 'Habéis quedado igualados a {n} puntos' : 'Han empatado a {n} puntos', { n: points }) : won ? t('Habéis ganado con {n} puntos', { n: points }) : !mine ? t('Ha ganado con {n} puntos', { n: points }) : t('Ha ganado con {n} puntos. ¡La próxima vez será!', { n: points })}</p></div>` : '';
-  view(`${final ? '' : newRound(s.round)}<div class="panel">${top}${final ? `<h2>${t('Puntuación')}</h2>` : `<h1>${t('Puntuación')}</h1><hr>`}<table class="scores"><thead><tr><th></th>${[1, 2, 3].map(r => `<th>${t('Ronda')} ${r}</th>`).join('')}<th>${t('Total')}</th></tr></thead><tbody>
+  view(`<div class="panel">${top}${final ? '' : `<h1>${t('Fin de la ronda {n}', { n: s.round - 1 })}</h1><hr>${s.prev?.round < s.round ? summary('Último turno') : ''}`}<h2>${t('Puntuación')}</h2><table class="scores"><thead><tr><th></th>${[1, 2, 3].map(r => `<th>${t('Ronda')} ${r}</th>`).join('')}<th>${t('Total')}</th></tr></thead><tbody>
     ${Object.entries(s.scores).map(([k, v]) => `<tr class="${+k.slice(1) === mine ? 'me' : ''}"><th>${teamTag(k.slice(1))}</th>${[v.r1, v.r2, v.r3].map(x => `<td>${num(x)} ${star}</td>`).join('')}<td><strong>${num(G.total(v))}</strong> ${star}</td></tr>`).join('')}</tbody></table>
     ${final ? `<div class="text-center mt-4">
     ${hardList()}${listBtns()}${played()}
     ${gone || solo() || isHost() ? '' : `<p class="alert alert-info mt-3 mb-0">${t('Si queréis la revancha, no salgas: el anfitrión puede empezar otra partida con los mismos equipos.')}</p>`}
-    <p class="mt-4">${t("Nos gustaría saber tu opinión sobre Science's Up!")}<br><a class="btn btn-primary mt-2" target="_blank" rel="noopener" href="${SURVEY}">${t('¡Claro! Ir al cuestionario')}</a></p></div>` : ''}</div>${final ? '' : summary()}`);
+    <p class="mt-4">${t("Nos gustaría saber tu opinión sobre Science's Up!")}<br><a class="btn btn-primary mt-2" target="_blank" rel="noopener" href="${SURVEY}">${t('¡Claro! Ir al cuestionario')}</a></p></div>` : ''}</div>`);
   if (final) cheer(win);
-  actions(...!final ? [btn(t('Comenzar siguiente ronda'), 'nextRound', 'success')] : isHost() && !gone ? [btn(t('Terminar partida'), 'finish', 'secondary'), btn(t('¡Revancha!'), 'rematch', 'success')] : [link(t('Volver al inicio'), '#/', 'success')]);
+  actions(...!final ? [btn(t('Continuar'), 'nextRound', 'success')] : isHost() && !gone ? [btn(t('Terminar partida'), 'finish', 'secondary'), btn(t('¡Revancha!'), 'rematch', 'success')] : [link(t('Volver al inicio'), '#/', 'success')]);
 }
 async function keepAwake() { try { if (room && (tv || mySlot() || leading()) && document.visibilityState === 'visible') wake = await navigator.wakeLock?.request('screen'); } catch { /* no disponible */ } }
 
@@ -689,7 +691,7 @@ const acts = {
     const n = room.state.turn;
     if (await confirmDialog(t('Pasa el turno si quien debe jugar no responde. Los aciertos de ese turno no se cuentan.'), t('Sí, pasar turno'))) { drawer = null; await db().update(code, s => G.finishTurn(s, room.cfg.sizes, room.cards, n, {}, { present: present(), skipped: true })); }
   },
-  nextRound: () => { seen(room.state.round); game(); },
+  nextRound: () => { seen(closing() ? room.state.round - .5 : room.state.round); game(); scrollTo(0, 0); },
   startTurn: async () => {
     const n = room.state.turn;
     turn = G.Turn.start(room, now()); saveTurn(); play(); runTurn();

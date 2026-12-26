@@ -166,7 +166,10 @@ def one_phone(b, lang='es'):
     while True:
         p.wait_for_selector('[data-act=startTurn], [data-act=nextRound], [data-act=rematch]')
         if p.locator('[data-act=rematch]').count(): break
-        if p.locator('[data-act=nextRound]').count(): p.click('[data-act=nextRound]'); continue
+        if p.locator('[data-act=nextRound]').count():
+            if p.locator('table.scores').count():          # cierre de ronda, cartel de la nueva y primer turno: el último turno se resume una sola vez
+                assert p.locator('.prev').count() == 1; p.click('[data-act=nextRound]'); p.wait_for_selector('.new-round'); assert not p.locator('.prev, table.scores').count()
+            p.click('[data-act=nextRound]'); p.wait_for_selector('[data-act=startTurn]'); assert not p.locator('.prev').count(); continue
         n += 1; assert n < 200; r = p.locator('.round-icon').get_attribute('src')[-5]; seq.append(p.inner_text('.panel h2'))
         if n == 2: shot(p, f'{lang}-42-solo-turno')
         if n == 3: p.goto(URL + '#/'); p.click('#resume a'); p.wait_for_selector('[data-act=startTurn]')
