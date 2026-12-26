@@ -2,6 +2,7 @@
 export const TURN_SECONDS = 30;
 export const ROUNDS = 3;
 export const ROOM_LIFE_MS = 12 * 3600 * 1000;
+export const CLASS_TEAM = 8;      // alumnos por equipo en el modo clase (con 4 equipos, 32)
 export const MIN_WOMEN = .25;     // parte mínima de científicas en cada partida, si el filtro las tiene
 
 export const slotKey = (team, player) => `${team}_${player}`;
@@ -124,6 +125,8 @@ export class Turn {
   get current() { return this.deck[0]; }
   get score() { return Object.values(this.points).reduce((a, b) => a + b, 0); }
   get hits() { return Object.keys(this.points).length; }
+  // En la ronda 1 la pista es gratis: es cuando se conoce a los personajes.
+  get freeClue() { return this.round === 1; }
   // En la ronda 1 solo se puede pasar una vez por turno, para no atascarse con un personaje.
   get canPass() { return this.round > 1 || this.passes < 1; }
   // Acabado el tiempo solo se puede corregir un acierto marcado por error.
@@ -142,7 +145,7 @@ export class Turn {
   guessed() {
     if (this.over || !this.deck.length) return;
     this.#save('guessed');
-    this.points[this.current] = this.clue[this.current] ? 0.5 : 1;
+    this.points[this.current] = this.clue[this.current] && !this.freeClue ? 0.5 : 1;
     this.deck.shift();
     if (!this.deck.length) this.over = 'cards';
   }

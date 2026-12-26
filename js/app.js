@@ -20,7 +20,7 @@ let store, local, scientists = [], byId = new Map();
 let code = null, room = null, unwatch = null, gone = false;     // partida abierta
 let turn = null, timer = null, busy = false, drawer = null;     // turno en curso y menús
 let tv = false, presence = null, alerted = '';                   // pantalla de clase, conexión propia y último aviso de turno
-let cfg = { solo: false, duration: 30, seconds: 30, difficulty: 1, fields: [1, 2, 3, 4, 5], female: false, sizes: [2, 2], names: ['', '', '', ''] };
+let cfg = { solo: false, led: false, duration: 30, seconds: 30, difficulty: 1, fields: [1, 2, 3, 4, 5], female: false, sizes: [2, 2], names: ['', '', '', ''] };
 let joinForm = { name: localStorage.getItem('name') || '', team: '', slot: '' };
 let installEvent = null, wake = null, online = true;
 
@@ -37,6 +37,7 @@ const uid = () => db()?.uid;
 const now = () => (db() || local).now();
 const mySlot = () => tv ? undefined : solo() ? room?.state.active : Object.entries(room?.players || {}).find(([, p]) => p.uid === uid())?.[0];
 const isHost = () => !tv && (solo() || room?.host === uid());
+const leading = () => !tv && !solo() && !!room?.cfg.led && isHost() && !mySlot();     // modo clase: dirige sin jugar
 const present = () => Object.keys(room.players || {});
 const awayFor = id => { const o = room?.online?.[id]; return o?.off > 0 ? now() - o.off : 0; };
 const teamName = n => room?.cfg.names?.[n - 1] || `${t('Equipo')} ${n}`;
@@ -69,7 +70,7 @@ const fail = e => { console.error(e); return dialog(t('Algo ha ido mal'), t('Com
 
 /* ---------- cabecera ---------- */
 function header() {
-  const inGame = room && mySlot();
+  const inGame = room && (mySlot() || leading());
   const tool = (id, icon, label) => `<button class="tool" data-drawer="${id}" aria-expanded="${drawer === id}" aria-label="${label}" title="${label}">${icon}</button>`;
   $('#top').innerHTML = `<nav><a class="logo" href="#/" aria-label="${t('Inicio')}"><img src="img/button.svg" alt="Science's Up!"></a>
     ${inGame ? tool('scores', '★', t('Puntuaciones')) : ''}${inGame && isHost() ? tool('admin', '⚙', t('Administrar partida')) : ''}${tool('menu', '☰', t('Menú'))}</nav>
@@ -83,13 +84,15 @@ const menu = () => `<div class="links">
   <button class="btn btn-light" data-act="lang" data-v="es">Español</button><button class="btn btn-light" data-act="lang" data-v="en">English</button></div>`;
 const scorePanel = () => `<h2 class="h5">${t('Puntuaciones')}</h2>` + Object.entries(room.state.scores).map(([k, s]) => `<div>${teamTag(k.slice(1))}: <strong>${num(G.total(s))}</strong> ${t('puntos')}</div>`).join('');
 function people(manage) {
-  return `<ul class="people">${G.allSlots(room.cfg.sizes).map(k => {
+  if (room.cfg.led && !manage) return room.cfg.sizes.map((n, i) => { const names = G.allSlots(room.cfg.sizes).filter(k => G.parseSlot(k).team === i + 1).map(slotName).filter(Boolean);
+    return `<p class="roster">${teamTag(i + 1)} <small>(${names.length}/${n})</small><br>${names.map(esc).join(', ') || `<em>${t('Pendiente')}</em>`}</p>`; }).join('');
+  return `<ul class="people">${G.allSlots(room.cfg.sizes).filter(k => !room.cfg.led || room.players?.[k]).map(k => {
     const p = room.players?.[k], s = G.parseSlot(k), away = p && awayFor(p.uid) > 0;
     return `<li><span class="dot ${p ? away ? 'away' : '' : 'off'}"></span><span>${teamTag(s.team)} · ${s.player}: ${p ? `<strong>${esc(p.name)}</strong>${p.uid === uid() ? ` (${t('tú')})` : ''}${p.uid === room.host ? ` · ${t('anfitrión')}` : ''}${away ? ` · <em>${t('sin conexión')}</em>` : ''}` : `<em>${t('Pendiente')}</em>`}</span>
       ${manage && p && p.uid !== uid() ? `<button class="btn btn-sm btn-secondary" data-act="release" data-v="${k}">${t('Liberar')}</button>` : ''}</li>`;
   }).join('')}</ul>`;
 }
-const started = () => solo() || room.state.started || room.state.turn > 0 || room.state.phase !== 'ready' || everyone();
+const started = () => solo() || room.state.started || room.state.turn > 0 || room.state.phase !== 'ready' || !room.cfg.led && everyone();
 const tvLink = () => `<a class="btn btn-outline-primary" target="_blank" rel="noopener" href="#/tv/${code}">📺 ${t('Pantalla de clase')}</a>`;
 const admin = () => solo() ? `<p>${t('Partida en un solo móvil')}</p><button class="btn btn-danger" data-act="close">${t('Terminar partida')}</button>` : `<p class="mb-1">${t('Código de partida')}: <strong>${code}</strong></p>${people(true)}
   <p class="alert alert-info mt-2 py-2">${t('Libera a un jugador si cierra la partida o cambia de móvil: podrá volver a entrar con el mismo código.')}</p>
@@ -99,7 +102,7 @@ let noticeHtml = null;
 function notice() {
   let html = !online && !solo() ? `<div class="off">${t(room ? 'Sin conexión. La partida continuará cuando vuelvas a tener internet.' : 'Sin conexión. Mientras tanto podéis jugar con un solo móvil.')}</div>` : '';
   if (store?.demo && !solo()) html += `<div>${t('Modo de prueba: la partida solo se comparte entre pestañas de este navegador.')}</div>`;
-  if (online && room && !solo() && mySlot() && room.state.phase !== 'end') {
+  if (online && room && !solo() && (mySlot() || leading()) && room.state.phase !== 'end') {
     const act = room.players?.[room.state.active], waitingFor = started() && act && act.uid !== uid() && awayFor(act.uid) > AWAY_MS;
     if (!isHost() && awayFor(room.host) > AWAY_MS) html += `<div>${t('El anfitrión se ha desconectado.')} <button class="btn btn-sm btn-primary" data-act="claim">${t('Tomar el relevo')}</button></div>`;
     else if (isHost() && waitingFor) html += `<div>${t('{name} está sin conexión y le toca jugar.', { name: esc(act.name) })} <button class="btn btn-sm btn-warning" data-act="skip">${t('Pasar turno')}</button></div>`;
@@ -133,7 +136,7 @@ function home() {
   actions(link(t('Unirme a una partida'), '#/join'), link(t('Crear una partida'), '#/create'));
   const from = last === SOLO ? local : store;
   if (last && from) from.get(last).then(r => {
-    if (!r || last !== SOLO && !Object.values(r.players || {}).some(p => p.uid === store.uid)) return localStorage.removeItem('last');
+    if (!r || last !== SOLO && !(r.cfg.led && r.host === store.uid) && !Object.values(r.players || {}).some(p => p.uid === store.uid)) return localStorage.removeItem('last');
     if ($('#resume')) $('#resume').innerHTML = `<div class="alert alert-success mt-3 d-flex flex-wrap gap-2 align-items-center justify-content-between">${t('Tienes una partida a medias.')} <a class="btn btn-success" href="#/p/${last}">${t('Volver a la partida')}</a></div>`;
   }).catch(() => {});
 }
@@ -141,15 +144,15 @@ const pick = (type, name, value, img, label, on) => `<div class="pick"><input ty
 const pickText = (type, name, value, big, label, on) => `<div class="pick"><input type="${type}" name="${name}" id="${name}${value}" value="${value}" ${on ? 'checked' : ''}><label for="${name}${value}"><span class="ico">${big}</span>${label}</label></div>`;
 function create() {
   const sel = (id, v) => `<select class="form-select" id="${id}" data-cfg>${[2, 3, 4].map(n => `<option ${n === v ? 'selected' : ''}>${n}</option>`).join('')}</select>`;
-  view(`<div class="panel"><h1>${t('Configurar partida')}</h1><hr><form id="cfg"><fieldset class="picks wide">${pickText('radio', 'solo', 0, '📱📱', t('Cada uno con su móvil'), !cfg.solo)}${pickText('radio', 'solo', 1, '📱', t('Un solo móvil que se va pasando'), cfg.solo)}</fieldset><div class="row g-3">
+  view(`<div class="panel"><h1>${t('Configurar partida')}</h1><hr><form id="cfg"><fieldset class="picks wide">${pickText('radio', 'solo', 0, '📱📱', t('Cada uno con su móvil'), !cfg.solo && !cfg.led)}${pickText('radio', 'solo', 1, '📱', t('Un solo móvil que se va pasando'), cfg.solo)}${pickText('radio', 'solo', 2, '🧑‍🏫', t('Modo clase: dirijo sin jugar'), cfg.led)}</fieldset>${cfg.led ? `<p class="alert alert-info">${t('Cada alumno entra con su móvil y elige equipo. Tú das la salida, pasas turnos y proyectas el marcador. Caben {n} alumnos por equipo.', { n: G.CLASS_TEAM })}</p>` : ''}<div class="row g-3">
     <div class="col-md-6"><div class="card h-100"><div class="card-header">${t('General')}</div><div class="card-body">
       <div class="text-center">${t('Duración de las rondas')}</div>
       <fieldset class="picks">${Object.entries(LENGTHS).map(([v, l]) => pick('radio', 'duration', v, 'dur' + v, `${t(l)}<br><small>${v} ${t('cartas')}</small>`, cfg.duration == v)).join('')}</fieldset>
       <div class="text-center">${t('Segundos por turno')}</div>
       <fieldset class="picks">${[30, 45, 60].map(v => pickText('radio', 'seconds', v, v, t('segundos'), cfg.seconds === v)).join('')}</fieldset>
       <label class="d-block text-center" for="teams">${t('Número de equipos')}</label>${sel('teams', cfg.sizes.length)}
-      <div class="text-center mt-3">${t(cfg.solo ? 'Nombre de los equipos' : 'Nombre y número de jugadores')}</div>
-      ${cfg.sizes.map((n, i) => `<div class="d-flex align-items-center gap-2 mb-1"><span class="swatch" style="--c:${COLORS[i]}"></span><input class="form-control" id="team${i}" maxlength="16" autocomplete="off" placeholder="${t('Equipo')} ${i + 1}" aria-label="${t('Nombre del equipo')} ${i + 1}" value="${esc(cfg.names[i])}">${cfg.solo ? '' : `<label class="visually-hidden" for="size${i}">${t('Número de jugadores')} ${i + 1}</label><div>${sel('size' + i, n)}</div>`}</div>`).join('')}
+      <div class="text-center mt-3">${t(cfg.solo || cfg.led ? 'Nombre de los equipos' : 'Nombre y número de jugadores')}</div>
+      ${cfg.sizes.map((n, i) => `<div class="d-flex align-items-center gap-2 mb-1"><span class="swatch" style="--c:${COLORS[i]}"></span><input class="form-control" id="team${i}" maxlength="16" autocomplete="off" placeholder="${t('Equipo')} ${i + 1}" aria-label="${t('Nombre del equipo')} ${i + 1}" value="${esc(cfg.names[i])}">${cfg.solo || cfg.led ? '' : `<label class="visually-hidden" for="size${i}">${t('Número de jugadores')} ${i + 1}</label><div>${sel('size' + i, n)}</div>`}</div>`).join('')}
     </div></div></div>
     <div class="col-md-6"><div class="card h-100"><div class="card-header">${t('Ciencia')}</div><div class="card-body">
       <div class="text-center">${t('Nivel de dificultad')}</div>
@@ -164,7 +167,7 @@ function create() {
 }
 function readCfg() {
   const f = new FormData($('#cfg')), teams = +$('#teams').value;
-  cfg = { solo: f.get('solo') === '1', duration: +f.get('duration'), seconds: +f.get('seconds'), difficulty: +f.get('difficulty'), fields: f.getAll('fields').map(Number), female: $('#female').checked,
+  cfg = { solo: f.get('solo') === '1', led: f.get('solo') === '2', duration: +f.get('duration'), seconds: +f.get('seconds'), difficulty: +f.get('difficulty'), fields: f.getAll('fields').map(Number), female: $('#female').checked,
     sizes: Array.from({ length: teams }, (_, i) => +($('#size' + i)?.value || cfg.sizes[i] || 2)),
     names: cfg.names.map((v, i) => $('#team' + i) ? cleanName($('#team' + i).value, 16) : v) };
 }
@@ -177,9 +180,9 @@ function confirm() {
   view(`<div class="panel"><h1>${t('Confirmar configuración')}</h1><hr>
     ${row(t('Duración'), `${t(LENGTHS[cfg.duration])} (${Math.min(cfg.duration, G.candidates(scientists, cfg).length)} ${t('cartas')})`)}
     ${row(t('Tiempo por turno'), `${cfg.seconds} ${t('segundos')}`)}
-    ${row(t('Equipos'), cfg.sizes.map((n, i) => `<span class="team" style="--c:${COLORS[i]}">${esc(cfg.names[i] || `${t('Equipo')} ${i + 1}`)}</span>${cfg.solo ? '' : `: ${n}`}`).join('<br>') + (cfg.solo ? '' : `<br>${t('Total')}: ${cfg.sizes.reduce((a, b) => a + b)} ${t('jugadores')}`))}
+    ${row(t('Equipos'), cfg.sizes.map((n, i) => `<span class="team" style="--c:${COLORS[i]}">${esc(cfg.names[i] || `${t('Equipo')} ${i + 1}`)}</span>${cfg.solo || cfg.led ? '' : `: ${n}`}`).join('<br>') + (cfg.solo ? '' : cfg.led ? `<br>${t('Hasta {n} jugadores', { n: cfg.sizes.length * G.CLASS_TEAM })}` : `<br>${t('Total')}: ${cfg.sizes.reduce((a, b) => a + b)} ${t('jugadores')}`))}
     ${row(t('Dificultad'), t(LEVELS[cfg.difficulty]))}${row(t('Campos científicos'), cfg.fields.map(f => t(FIELDS[f])).join('<br>'))}${row(t('Solo científicas'), t(cfg.female ? 'Sí' : 'No'))}
-    <hr>${cfg.solo ? `<p class="mb-0">${t('El móvil se pasa a quien vaya a describir en cada turno. El equipo que empieza se elige al azar.')}</p></div>` : `<label class="fw-bold" for="name">${t('Tu apodo')}</label><input class="form-control form-control-lg" id="name" maxlength="24" autocomplete="nickname" value="${esc(joinForm.name)}">
+    <hr>${cfg.led ? `<p class="mb-0">${t('Tú diriges la partida desde este dispositivo y no ocupas puesto. No cierres esta página: solo desde aquí se puede dirigir.')}</p></div>` : cfg.solo ? `<p class="mb-0">${t('El móvil se pasa a quien vaya a describir en cada turno. El equipo que empieza se elige al azar.')}</p></div>` : `<label class="fw-bold" for="name">${t('Tu apodo')}</label><input class="form-control form-control-lg" id="name" maxlength="24" autocomplete="nickname" value="${esc(joinForm.name)}">
     <p class="text-secondary mt-1 mb-3">${t('Usa un apodo, no tu nombre completo: lo verán todos los que tengan el código.')} <a href="#/privacy">${t('Privacidad')}</a></p><p class="text-secondary mb-0">${t('Juegas en el primer equipo. El equipo que empieza se elige al azar.')}</p></div>`}`);
   actions(link(t('Volver'), '#/create', 'secondary'), btn(t(cfg.solo ? 'Empezar' : 'Crear partida'), 'createRoom', 'success'));
 }
@@ -197,7 +200,7 @@ function rules() {
     ${step('turns', '2. Por turnos, un integrante de cada equipo describe al científico que se muestra en una carta en su dispositivo. El resto de su equipo tiene que acertar el científico.')}
     ${step('flipped_card', '3. Si el jugador no conoce al científico, puede darle la vuelta a la carta (pulsando sobre ella) para obtener algunas pistas.')}
     ${step('change_turn', '4. Mientras dura el tiempo (30, 45 o 60 segundos), el jugador intenta que su equipo acierte el mayor número posible de científicos. Al final de ese tiempo, el turno pasa a un jugador del equipo contrario.')}
-    ${step('scores', '5. Cada equipo suma un punto por cada científico que haya acertado. Si el jugador consulta las pistas, la puntuación conseguida es la mitad (medio punto).')}
+    ${step('scores', '5. Cada equipo suma un punto por cada científico que haya acertado. Si el jugador consulta la pista, el acierto vale medio punto, salvo en la primera ronda, donde la pista es gratis.')}
     ${step('played', '6. Si se dice el nombre del personaje o se habla en la ronda de mímica, pulsad «Falta»: la carta vuelve al mazo sin puntuar.')}
     <div class="rules-step"><p>${t('Todos los equipos juegan con los mismos personajes, que se repiten a lo largo de tres rondas. Cada ronda tiene unas reglas ligeramente diferentes:')}</p>
     <img src="img/rules_${getLang()}.svg" style="max-height:none" alt="${t('Ronda 1: describir. Ronda 2: una sola palabra. Ronda 3: mímica.')}"></div></div>`);
@@ -273,10 +276,10 @@ function openRoom(c, asTv = false) {
     }
     const wasIn = room && mySlot();
     room = r; first = false;
-    const me = mySlot();
-    if (me && r.state.phase !== 'end' && localStorage.getItem('last') !== c) localStorage.setItem('last', c);
+    const me = mySlot(), lead = leading();
+    if ((me || lead) && r.state.phase !== 'end' && localStorage.getItem('last') !== c) localStorage.setItem('last', c);
     if (me && !wasIn) { seen(); restoreTurn(); }
-    if ((me || tv) && !wake) keepAwake();
+    if ((me || lead || tv) && !wake) keepAwake();
     trackPresence(me);
     if (wasIn && !me) stopTurn();
     // Mientras juego no se redibuja la tarjeta con cada aviso, salvo que el turno haya cambiado.
@@ -314,6 +317,7 @@ function game() {
   header();
   if (tv) return tvScreen();
   const me = mySlot(), s = room.state;
+  if (leading()) return s.phase === 'end' ? (localStorage.removeItem('last'), scoreboard(true)) : started() ? tvScreen(true) : lobby();
   if (!me) return joinRoom();
   if (s.phase === 'end') { localStorage.removeItem('last'); alertTurn(false); return scoreboard(true); }
   if (s.round > seen()) return scoreboard(false);
@@ -336,7 +340,7 @@ function joinRoom() {
     <label class="fw-bold" for="name">${t('Tu apodo')}</label><input class="form-control form-control-lg" id="name" maxlength="24" autocomplete="nickname" value="${esc(f.name)}"><p class="text-secondary mt-1 mb-3">${t('Usa un apodo, no tu nombre completo: lo verán todos los que tengan el código.')} <a href="#/privacy">${t('Privacidad')}</a></p>
     <div class="fw-bold">${t('Elige equipo')}</div><div class="teams">
     ${room.cfg.sizes.map((n, i) => { const left = free.filter(k => G.parseSlot(k).team === i + 1).length; return `<button type="button" data-act="team" data-v="${i + 1}" style="--c:${COLORS[i]}" aria-pressed="${f.team == i + 1}" ${left ? '' : 'disabled'}><strong>${esc(teamName(i + 1))}</strong><small>${left ? `${n - left}/${n}` : t('completo')}</small></button>`; }).join('')}</div>
-    ${f.team ? `<div class="alert alert-info">${t('Selecciona tu orden de juego en el equipo')}</div><fieldset class="picks order">${Array.from({ length: room.cfg.sizes[f.team - 1] }, (_, i) => { const k = G.slotKey(f.team, i + 1); return `<div class="pick"><input type="radio" name="slot" id="s${k}" value="${k}" ${f.slot === k ? 'checked' : ''} ${free.includes(k) ? '' : 'disabled'}><label for="s${k}">${i + 1}</label></div>`; }).join('')}</fieldset>` : ''}</div>`);
+    ${f.team && !room.cfg.led ? `<div class="alert alert-info">${t('Selecciona tu orden de juego en el equipo')}</div><fieldset class="picks order">${Array.from({ length: room.cfg.sizes[f.team - 1] }, (_, i) => { const k = G.slotKey(f.team, i + 1); return `<div class="pick"><input type="radio" name="slot" id="s${k}" value="${k}" ${f.slot === k ? 'checked' : ''} ${free.includes(k) ? '' : 'disabled'}><label for="s${k}">${i + 1}</label></div>`; }).join('')}</fieldset>` : ''}</div>`);
   if (keep !== false && keep !== undefined) { $('#name').focus(); $('#name').setSelectionRange(keep, keep); }
   actions(link(t('Volver'), '#/', 'secondary'), btn(t('Entrar en la partida'), 'joinRoom', 'success'));
 }
@@ -347,13 +351,13 @@ function lobby() {
     <p class="alert alert-primary mt-3"><strong>${t('¡Invita al resto de jugadores!')}</strong> ${t('Comparte con ellos el código o el enlace de la partida. También pueden escanear el código QR.')}</p>
     <div class="d-flex flex-wrap gap-2 justify-content-center mb-3"><a class="btn btn-success" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(`${t("Únete a la partida de Science's Up:")} ${shareUrl()}`)}"><img src="img/whatsapp_icon.svg" width="22" alt=""> WhatsApp</a>
     ${navigator.share ? `<button class="btn btn-secondary" data-act="share">${t('Compartir')}</button>` : ''}<button class="btn btn-secondary" data-act="copy">${t('Copiar enlace')}</button></div>
-    <div class="text-start bg-white rounded p-3">${people(isHost())}</div>
-    <p class="alert alert-warning mt-3 mb-0">${t('Aún faltan jugadores por entrar en la partida. La partida empezará cuando hayan entrado todos.')} ${isHost() ? t('Si no va a venir nadie más, puedes empezar ya.') : ''}</p>${isHost() ? `<p class="mt-3 mb-0">${tvLink()}</p>` : ''}</div>`);
+    <div class="text-start bg-white rounded p-3">${room.cfg.led ? `<p class="fw-bold mb-1">${t('Jugadores')}: ${present().length}/${Object.keys(room.slots).length}</p>` : ''}${people(isHost())}</div>
+    <p class="alert alert-warning mt-3 mb-0">${room.cfg.led ? t(isHost() ? 'Cuando haya entrado toda la clase, pulsa «Empezar ya». Quien llegue tarde podrá entrar con el mismo código.' : 'La partida empezará cuando lo indique quien la dirige.') : t('Aún faltan jugadores por entrar en la partida. La partida empezará cuando hayan entrado todos.')} ${isHost() && !room.cfg.led ? t('Si no va a venir nadie más, puedes empezar ya.') : ''}</p>${isHost() ? `<p class="mt-3 mb-0">${tvLink()}</p>` : ''}</div>`);
   actions(...isHost() ? [btn(t('Cancelar partida'), 'close', 'danger'), btn(t('Empezar ya'), 'begin', 'success')] : [btn(t('Salir'), 'leave', 'danger')]);
 }
 const TITLES = { 1: 'Ronda 1. Describir', 2: 'Ronda 2. Sintetizar', 3: 'Ronda 3. Replicar' };
 const DO = {
-  1: 'En la próxima pantalla empezarán a salir las cartas de los científicos. <strong>Tienes que describir esos científicos</strong> a tus compañeros. <strong>Solo puedes pasar de carta una vez</strong>. Si no conoces al personaje y necesitas alguna pista, pulsa sobre la tarjeta. ¿Preparado?',
+  1: 'En la próxima pantalla empezarán a salir las cartas de los científicos. <strong>Tienes que describir esos científicos</strong> a tus compañeros. <strong>Solo puedes pasar de carta una vez</strong>. Si no conoces al personaje, pulsa sobre la tarjeta para ver una pista: <strong>en esta ronda es gratis</strong>. ¿Preparado?',
   2: 'En la próxima pantalla empezarán a salir las cartas de los científicos. <strong>Tienes que describir con una sola palabra esos científicos</strong> a tus compañeros. Si no lo sabes, <strong>puedes pasar de carta</strong>. Si no conoces al personaje y necesitas alguna pista, pulsa sobre la tarjeta. ¿Preparado?',
   3: 'En la próxima pantalla empezarán a salir las cartas de los personajes. <strong>Tienes que hacer mímica de esos personajes</strong> a tus compañeros. Puedes tararear o hacer sonidos, pero <strong>no puedes hablar</strong>. <strong>Puedes pasar de carta</strong>. Si no conoces al personaje y necesitas alguna pista, pulsa sobre la tarjeta. ¿Preparado?'
 };
@@ -379,8 +383,8 @@ function waiting(same, act) {
   if (liveTurn()) paintBar(liveTurn().ends - now());
   actions();
 }
-/* ---------- pantalla de clase (solo mira) ---------- */
-function tvScreen() {
+/* ---------- pantalla de clase (solo mira) y mando de quien dirige (`lead`) ---------- */
+function tvScreen(lead = false) {
   const s = room.state, act = G.parseSlot(s.active), end = s.phase === 'end', win = G.winners(s.scores);
   const board = `<div class="board">${Object.entries(s.scores).map(([k, v]) => { const n = +k.slice(1); return `<div class="${!end && started() && n === act.team ? 'on' : ''}" style="--c:${COLORS[n - 1]}"><strong>${esc(teamName(n))}</strong><b>${num(G.total(v))}</b></div>`; }).join('')}</div>`;
   let main;
@@ -393,9 +397,9 @@ function tvScreen() {
     main = `<h1>${t(TITLES[s.round])}</h1><p class="who">${teamTag(act.team)} · <strong>${esc(slotName(s.active) || t('Pendiente'))}</strong></p>
       ${s.phase === 'playing' ? liveBox() : `<p class="h2">${t('Le toca jugar')}</p>${summary()}`}<p class="h4 text-secondary mt-3">${t('Cartas por acertar en esta ronda')}: ${left}</p>`;
   }
-  view(`<div class="tvmain text-center">${main}</div>${started() ? board : ''}<button class="btn btn-sm btn-outline-secondary full" data-act="full">⛶ ${t('Pantalla completa')}</button>`);
+  view(`<div class="tvmain text-center">${main}</div>${started() ? board : ''}${lead ? `<p class="text-center">${tvLink()}</p>` : `<button class="btn btn-sm btn-outline-secondary full" data-act="full">⛶ ${t('Pantalla completa')}</button>`}`);
   if (liveTurn()) paintBar(liveTurn().ends - now());
-  actions();
+  lead ? actions(btn(t('Pasar turno'), 'skip', 'warning')) : actions();
 }
 const year = y => /^-\d/.test(y) ? `${y.slice(1)} ${t('a. C.')}` : y;
 function play() {
@@ -411,7 +415,7 @@ function play() {
   const who = `<div class="name">${esc(fullName(s))}</div>`;
   const prize = s.z ? `<span class="badge text-bg-warning">${s.z === 'Abel' ? `${t('Premio')} Abel` : `${t('Nobel en')} ${t(s.z)}`} · ${esc(s.y)}</span>` : '<span></span>';
   view(`${head}<button type="button" class="flip" data-act="clue"><span class="faces">
-    <span class="face front"><span class="what"></span><span class="who">${who}</span><span class="foot">${t('¿Necesitas ayuda? Pulsa en la tarjeta')}</span></span>
+    <span class="face front"><span class="what"></span><span class="who">${who}</span><span class="foot">${t(turn.freeClue ? 'Pista gratis: pulsa en la tarjeta' : 'Pista (vale ½ punto): pulsa en la tarjeta')}</span></span>
     <span class="face back" aria-hidden="true"><span class="what">${esc(clueOf(s))}</span><span class="who">${who}<span class="h5 mt-2">${year(s.b)}–${s.d === '*' ? '' : year(s.d)} · ${t(FIELDS[s.c])}</span></span>
     <span class="foot">${prize}<img src="img/flags/flag-${esc(s.p)}.png" width="32" height="24" alt=""></span></span></span></button>
     <div id="timer"><div></div></div>${score}`);
@@ -449,18 +453,18 @@ function hardList() {
 }
 const played = () => `<details class="letter mt-3" open><summary>${t('Personajes de esta partida')} (${room.cards.length})</summary><div class="text-start">${room.cards.map(id => byId.get(id)).filter(Boolean).sort((a, b) => plain(a.f).localeCompare(plain(b.f))).map(s => `<p class="mb-2">${bioLink(s)}<br><small>${esc(clueOf(s))}</small></p>`).join('')}</div></details>`;
 function scoreboard(final) {
-  const s = room.state, mine = solo() ? 0 : G.parseSlot(mySlot()).team, win = G.winners(s.scores), won = win.includes(mine);
+  const s = room.state, mine = solo() || leading() ? 0 : G.parseSlot(mySlot()).team, win = G.winners(s.scores), won = win.includes(mine);
   const points = num(G.total(s.scores['t' + win[0]]));
   view(`${final ? '' : summary()}<div class="panel"><h1>${t('Puntuación')}</h1><hr><table class="scores"><thead><tr><th></th>${[1, 2, 3].map(r => `<th>${t('Ronda')} ${r}</th>`).join('')}<th>${t('Total')}</th></tr></thead><tbody>
     ${Object.entries(s.scores).map(([k, v]) => `<tr class="${+k.slice(1) === mine ? 'me' : ''}"><th>${teamTag(k.slice(1))}</th>${[v.r1, v.r2, v.r3].map(x => `<td>${num(x)} ${star}</td>`).join('')}<td><strong>${num(G.total(v))}</strong> ${star}</td></tr>`).join('')}</tbody></table>
-    ${final ? `<div class="text-center mt-4"><p class="h4">${won && win.length === 1 ? t('¡Enhorabuena!') : winnerText(win)}</p><img class="big" src="img/${won || solo() ? 'win' : 'played'}.svg" alt="">
-    <p class="h5">${win.length > 1 ? t('Habéis quedado igualados a {n} puntos', { n: points }) : won ? t('Habéis ganado con {n} puntos', { n: points }) : solo() ? t('Ha ganado con {n} puntos', { n: points }) : t('Ha ganado con {n} puntos. ¡La próxima vez será!', { n: points })}</p>
+    ${final ? `<div class="text-center mt-4"><p class="h4">${won && win.length === 1 ? t('¡Enhorabuena!') : winnerText(win)}</p><img class="big" src="img/${won || !mine ? 'win' : 'played'}.svg" alt="">
+    <p class="h5">${win.length > 1 ? t('Habéis quedado igualados a {n} puntos', { n: points }) : won ? t('Habéis ganado con {n} puntos', { n: points }) : !mine ? t('Ha ganado con {n} puntos', { n: points }) : t('Ha ganado con {n} puntos. ¡La próxima vez será!', { n: points })}</p>
     ${hardList()}${played()}
     ${gone || solo() || isHost() ? '' : `<p class="alert alert-info mt-3 mb-0">${t('Si queréis la revancha, no salgas: el anfitrión puede empezar otra partida con los mismos equipos.')}</p>`}
     <p class="mt-4">${t("Nos gustaría saber tu opinión sobre Science's Up!")}<br><a class="btn btn-primary mt-2" target="_blank" rel="noopener" href="${SURVEY}">${t('¡Claro! Ir al cuestionario')}</a></p></div>` : ''}</div>`);
   actions(...!final ? [btn(t('Comenzar siguiente ronda'), 'nextRound', 'success')] : isHost() && !gone ? [btn(t('Terminar partida'), 'finish', 'secondary'), btn(t('¡Revancha!'), 'rematch', 'success')] : [link(t('Volver al inicio'), '#/', 'success')]);
 }
-async function keepAwake() { try { if (room && (tv || mySlot()) && document.visibilityState === 'visible') wake = await navigator.wakeLock?.request('screen'); } catch { /* no disponible */ } }
+async function keepAwake() { try { if (room && (tv || mySlot() || leading()) && document.visibilityState === 'visible') wake = await navigator.wakeLock?.request('screen'); } catch { /* no disponible */ } }
 
 /* ---------- acciones ---------- */
 const go = h => { location.hash = h; };
@@ -476,8 +480,8 @@ const acts = {
   install: async () => { installEvent.prompt(); await installEvent.userChoice; installEvent = null; render(); },
   toConfirm: () => { readCfg(); return cfg.fields.length ? go('#/confirm') : dialog(t('No hay ningún campo científico seleccionado'), t('Por favor, selecciona al menos un campo científico')); },
   createRoom: async () => {
-    const { solo: one, names, sizes: wanted, ...rest } = cfg, sizes = one ? wanted.map(() => 1) : wanted;
-    if (!one && !await readName()) return;
+    const { solo: one, names, sizes: wanted, ...rest } = cfg, { led } = cfg, sizes = one ? wanted.map(() => 1) : led ? wanted.map(() => G.CLASS_TEAM) : wanted;
+    if (!one && !led && !await readName()) return;
     const label = Object.fromEntries(names.slice(0, sizes.length).map((n, i) => [i, n]).filter(([, n]) => n));
     const next = { cfg: { ...rest, sizes, ...Object.keys(label).length ? { names: label } : {} }, slots: Object.fromEntries(G.allSlots(sizes).map(k => [k, true])),
       cards: G.pickCards(scientists, cfg), state: G.newState(sizes, { team: G.randomTeam(sizes) }) };
@@ -487,7 +491,7 @@ const acts = {
       return go('#/p/' + SOLO);
     }
     await needStore();
-    go('#/p/' + await store.create({ ...next, players: { '1_1': { uid: store.uid, name: joinForm.name } } }));
+    go('#/p/' + await store.create(led ? next : { ...next, players: { '1_1': { uid: store.uid, name: joinForm.name } } }));
   },
   begin: async () => {
     const sizes = room.cfg.sizes, here = present(), empty = G.emptyTeams(sizes, here);
@@ -509,6 +513,10 @@ const acts = {
   joinRoom: async () => {
     if (!await readName()) return;
     if (!joinForm.team) return dialog(t('Equipo no seleccionado'), t('Por favor, selecciona un equipo para unirte a la partida'));
+    if (room.cfg.led) {          // en clase entran muchos a la vez: se prueba sitio a sitio hasta encontrar uno libre
+      for (const k of G.shuffle(G.allSlots(room.cfg.sizes).filter(k => G.parseSlot(k).team === +joinForm.team && !room.players?.[k]))) if (await store.join(code, k, joinForm.name)) return;
+      return dialog(t('Equipo completo'), t('Por favor, elige otro equipo.'));
+    }
     if (!joinForm.slot) return dialog(t('Número de jugador no seleccionado'), t('Por favor, selecciona un jugador para unirte a la partida'));
     if (!await store.join(code, joinForm.slot, joinForm.name)) await dialog(t('Alguien ha seleccionado ya a ese jugador'), t('Por favor, selecciona otro jugador para unirte a la partida'));
   },
@@ -560,7 +568,7 @@ document.addEventListener('input', e => {
 });
 document.addEventListener('change', e => {
   const x = e.target;
-  if (x.closest('#cfg')) { readCfg(); x.id === 'teams' || x.name === 'solo' ? create() : few(); }
+  if (x.closest('#cfg')) { const was = cfg.led; readCfg(); if (cfg.led !== was) cfg.sizes = cfg.led ? [2, 2, 2, 2] : [2, 2]; x.id === 'teams' || x.name === 'solo' ? create() : few(); }
   else if (x.name === 'slot') joinForm.slot = x.value;
   else if (x.dataset.bio) { const on = [...document.querySelectorAll(`[data-bio=${x.dataset.bio}]:checked`)].map(i => i.value); bio[x.dataset.bio] = x.dataset.bio === 'g' ? on : on.map(Number); bioList(); }
 });

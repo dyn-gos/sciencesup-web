@@ -25,10 +25,23 @@ test('un turno no se puede cerrar dos veces', () => {
   const s = G.finishTurn(G.newState([2, 2]), [2, 2], [1, 2], 0, { 1: 1 });
   assert.equal(s.scores.t1.r1, 1); assert.equal(G.finishTurn(s, [2, 2], [1, 2], 0, { 1: 1 }), undefined);
 });
-test('pista = medio punto; en la ronda 1 se pasa una sola vez', () => {
+test('la pista es gratis en la ronda 1 y vale medio punto en las demás', () => {
+  for (const [round, points] of [[1, 1], [2, .5], [3, .5]]) {
+    const t = G.Turn.start({ cards: [1, 2], state: { ...G.newState([2, 2]), round } }, 0);
+    t.showClue(); t.guessed(); assert.equal(t.score, points); t.guessed(); assert.equal(t.score, points + 1);
+    const again = new G.Turn(JSON.parse(JSON.stringify(t))); assert.equal(again.freeClue, round === 1);
+  }
+});
+test('clase de 30: juegan todos los presentes y ningún equipo se queda sin turno', () => {
+  const sizes = Array(4).fill(G.CLASS_TEAM), here = G.shuffle(G.allSlots(sizes)).slice(0, 30), seen = new Set(); let s = G.begin(G.newState(sizes), sizes, here);
+  assert.equal(G.allSlots(sizes).length, 32);
+  for (let i = 0; i < 32; i++) { assert.ok(here.includes(s.active)); seen.add(s.active); s = G.finishTurn(s, sizes, [1], s.turn, {}, { present: here }); }
+  assert.equal(seen.size, 30);
+});
+test('en la ronda 1 se pasa una sola vez', () => {
   const room = { cards: [1, 2, 3], state: G.newState([2, 2]) }; const t = G.Turn.start(room, 0);
   const first = t.current; t.pass(); assert.notEqual(t.current, first); const second = t.current; t.pass(); assert.equal(t.current, second);
-  t.showClue(); t.guessed(); assert.equal(t.score, .5); t.guessed(); t.guessed(); assert.equal(t.score, 2.5); assert.equal(t.over, 'cards');
+  t.guessed(); t.guessed(); t.guessed(); assert.equal(t.score, 3); assert.equal(t.over, 'cards');
 });
 test('deshacer recupera carta, puntos y pase, también al acabarse las cartas', () => {
   const t = G.Turn.start({ cards: [1, 2], state: G.newState([2, 2]) }, 0), a = t.current;

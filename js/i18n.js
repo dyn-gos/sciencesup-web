@@ -11,6 +11,11 @@ const en = {
   "Segundos por turno": "Seconds per turn",
   "segundos": "seconds",
   "Tiempo por turno": "Time per turn",
+  'Modo clase: dirijo sin jugar': 'Classroom: I lead, I don’t play', 'Hasta {n} jugadores': 'Up to {n} players', 'Equipo completo': 'Team full', 'Por favor, elige otro equipo.': 'Please choose another team.',
+  'Cada alumno entra con su móvil y elige equipo. Tú das la salida, pasas turnos y proyectas el marcador. Caben {n} alumnos por equipo.': 'Students join with their own phone and choose a team. You start the game, skip turns and project the scoreboard. Each team holds up to {n} students.',
+  'Tú diriges la partida desde este dispositivo y no ocupas puesto. No cierres esta página: solo desde aquí se puede dirigir.': 'You lead the game from this device and don’t take a player’s place. Keep this page open: the game can only be led from here.',
+  'Cuando haya entrado toda la clase, pulsa «Empezar ya». Quien llegue tarde podrá entrar con el mismo código.': 'Once the whole class is in, press “Start now”. Latecomers can still join with the same code.',
+  'La partida empezará cuando lo indique quien la dirige.': 'The game will start when its leader says so.',
   "jugadores": "players",
   "Nombre de los equipos": "Team names",
   "Nombre y número de jugadores": "Name and number of players",
@@ -95,8 +100,8 @@ const en = {
   'Saldrás de la partida y otra persona podrá ocupar tu puesto.': 'You will leave the game and somebody else can take your place.', 'No, volver': 'No, go back', 'Sí, terminar': 'Yes, end it', 'Sí, salir': 'Yes, leave', 'Sí, pasar turno': 'Yes, skip it', 'Entendido': 'Got it',
   'Ronda 1. Describir': 'Round 1. Describe', 'Ronda 2. Sintetizar': 'Round 2. Summarise', 'Ronda 3. Replicar': 'Round 3. Act out',
   '¡Tu turno!': 'Your turn!', '¡Turno de tu equipo!': 'Your team’s turn!', '¡Turno de otro equipo!': 'Another team’s turn!',
-  'En la próxima pantalla empezarán a salir las cartas de los científicos. <strong>Tienes que describir esos científicos</strong> a tus compañeros. <strong>Solo puedes pasar de carta una vez</strong>. Si no conoces al personaje y necesitas alguna pista, pulsa sobre la tarjeta. ¿Preparado?':
-    'The scientists’ cards will appear on the next screen. <strong>Describe each scientist</strong> to your teammates. <strong>You can skip only one card</strong>. If you don’t know the person and need a clue, tap the card. Ready?',
+  'En la próxima pantalla empezarán a salir las cartas de los científicos. <strong>Tienes que describir esos científicos</strong> a tus compañeros. <strong>Solo puedes pasar de carta una vez</strong>. Si no conoces al personaje, pulsa sobre la tarjeta para ver una pista: <strong>en esta ronda es gratis</strong>. ¿Preparado?':
+    'The scientists’ cards will appear on the next screen. <strong>Describe each scientist</strong> to your teammates. <strong>You can skip only one card</strong>. If you don’t know the person, tap the card to see a clue: <strong>it is free in this round</strong>. Ready?',
   'En la próxima pantalla empezarán a salir las cartas de los científicos. <strong>Tienes que describir con una sola palabra esos científicos</strong> a tus compañeros. Si no lo sabes, <strong>puedes pasar de carta</strong>. Si no conoces al personaje y necesitas alguna pista, pulsa sobre la tarjeta. ¿Preparado?':
     'The scientists’ cards will appear on the next screen. <strong>Describe each scientist with a single word</strong>. If you get stuck, <strong>you can skip the card</strong>. If you don’t know the person and need a clue, tap the card. Ready?',
   'En la próxima pantalla empezarán a salir las cartas de los personajes. <strong>Tienes que hacer mímica de esos personajes</strong> a tus compañeros. Puedes tararear o hacer sonidos, pero <strong>no puedes hablar</strong>. <strong>Puedes pasar de carta</strong>. Si no conoces al personaje y necesitas alguna pista, pulsa sobre la tarjeta. ¿Preparado?':
@@ -104,7 +109,7 @@ const en = {
   'Es el turno de tu equipo y te toca acertar los personajes. ¿Estás preparado?': 'It is your team’s turn and you have to guess the characters. Are you ready?',
   'Es el turno de otro equipo, pero debes estar atento porque los personajes que salgan te podrán salir a ti más tarde.': 'It is another team’s turn, but pay attention: you may get the same characters later.',
   'Juega': 'Playing now:', '¡Sí! Empezar a jugar': 'Yes! Let’s play', 'Ronda': 'Round', 'equipo': 'team', 'está jugando.': 'is playing.', '¡Intenta acertar!': 'Try to guess!', '¡Presta atención!': 'Pay attention!',
-  '¿Necesitas ayuda? Pulsa en la tarjeta': 'Need help? Tap the card', '¡Pasar!': 'Skip!', '¡Acertada!': 'Guessed!', 'Has conseguido:': 'You got:', '¡Se acabó el tiempo!': 'Time is up!', 'No hay más cartas': 'There are no more cards', 'Siguiente turno': 'Next turn',
+  'Pista gratis: pulsa en la tarjeta': 'Free clue: tap the card', 'Pista (vale ½ punto): pulsa en la tarjeta': 'Clue (card worth ½ point): tap the card', '¡Pasar!': 'Skip!', '¡Acertada!': 'Guessed!', 'Has conseguido:': 'You got:', '¡Se acabó el tiempo!': 'Time is up!', 'No hay más cartas': 'There are no more cards', 'Siguiente turno': 'Next turn',
   'Premio': 'Prize:', 'Nobel en': 'Nobel in', 'Fisiología o Medicina': 'Physiology or Medicine', 'Literatura': 'Literature', 'Física y Química': 'Physics and Chemistry', 'Química y Paz': 'Chemistry and Peace', 'a. C.': 'BC',
   'Puntuación': 'Score', 'Comenzar siguiente ronda': 'Start next round', '¡Enhorabuena!': 'Congratulations!', '¡Empate!': 'It’s a tie!', '¡Bien jugado!': 'Well played!',
     "Nos gustaría saber tu opinión sobre Science's Up!": "We would like to know your opinion about Science's Up!", '¡Claro! Ir al cuestionario': 'Sure! Go to the questionnaire', 'Volver al inicio': 'Back to home',
@@ -117,7 +122,7 @@ const en = {
   '2. Por turnos, un integrante de cada equipo describe al científico que se muestra en una carta en su dispositivo. El resto de su equipo tiene que acertar el científico.': '2. Taking turns, one player from each team describes the scientist shown on a card on their device. The rest of the team has to guess who it is.',
   '3. Si el jugador no conoce al científico, puede darle la vuelta a la carta (pulsando sobre ella) para obtener algunas pistas.': '3. If the player doesn’t know the scientist, they can flip the card (by tapping it) to get some clues.',
   '4. Mientras dura el tiempo (30, 45 o 60 segundos), el jugador intenta que su equipo acierte el mayor número posible de científicos. Al final de ese tiempo, el turno pasa a un jugador del equipo contrario.': '4. While the time lasts (30, 45 or 60 seconds), the player tries to get their team to guess as many scientists as possible. When time is up, the turn passes to a player from another team.',
-  '5. Cada equipo suma un punto por cada científico que haya acertado. Si el jugador consulta las pistas, la puntuación conseguida es la mitad (medio punto).': '5. Each team scores one point for every scientist guessed. If the player looked at the clues, the score is halved (half a point).',
+  '5. Cada equipo suma un punto por cada científico que haya acertado. Si el jugador consulta la pista, el acierto vale medio punto, salvo en la primera ronda, donde la pista es gratis.': '5. Each team scores one point for every scientist guessed. If the player looked at the clue, the card is worth half a point, except in the first round, where the clue is free.',
   'Todos los equipos juegan con los mismos personajes, que se repiten a lo largo de tres rondas. Cada ronda tiene unas reglas ligeramente diferentes:': 'All teams play with the same characters, which are repeated over three rounds. Each round has slightly different rules:',
   'Ronda 1: describir. Ronda 2: una sola palabra. Ronda 3: mímica.': 'Round 1: describe. Round 2: a single word. Round 3: mime.',
   '¡Entendido! Empezar a jugar…': 'Got it! Let’s play…', "¿Cómo funciona Science's Up?": "How does Science's Up work?",

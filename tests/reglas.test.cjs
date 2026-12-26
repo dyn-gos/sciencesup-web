@@ -65,3 +65,18 @@ const mk=c=>up('z',{'rooms/333333':{...room(),host:'z',cfg:{...room().cfg,...c}}
 T('equipos con nombre y tiempo',mk({seconds:45,names:{0:'Curie'}}),true);
 T('tiempo no previsto',mk({seconds:5}),false);
 T('nombre de equipo largo',mk({names:{0:'x'.repeat(17)}}),false);
+// Modo clase: quien dirige no ocupa puesto y nadie puede quitarle el mando.
+const C='rooms/777777/', big={host:'p',created:now-60e3,cfg:{...room().cfg,led:true,sizes:{0:8,1:8,2:8,3:8}},cards:{0:1,1:2},state:{...st,active:'4_8'},
+  slots:Object.fromEntries([1,2,3,4].flatMap(t=>[1,2,3,4,5,6,7,8].map(n=>[t+'_'+n,true]))),players:{'4_8':{uid:'a',name:'A'},'1_1':{uid:'b',name:'B'}},online:{a:{slot:'4_8',off:0},b:{slot:'1_1',off:0}}};
+const db3=targaryen.database(rules,{rooms:{'777777':big},index:{}},now), w3=(u,p,v)=>db3.as({uid:u}).write(p,v,undefined,now).allowed;
+const {players:_p,online:_o,...fresh}=big;
+T('clase: crear sin ocupar puesto',up('p',{'rooms/333333':{...fresh,created:now},'index/333333':now}),true);
+T('clase: entrar en el puesto 8',w3('c',C+'players/2_8',{uid:'c',name:'C'}),true);
+T('clase: no hay puesto 9',w3('c',C+'players/2_9',{uid:'c',name:'C'}),false);
+T('clase: el puesto 8 marca su conexión',w3('a',C+'online/a',{slot:'4_8',off:0}),true);
+T('clase: dirige sin puesto',w3('p',C+'state',{...big.state,turn:1,active:'1_1',last:{t1:0,t2:0,t3:0,t4:8}}),true);
+T('clase: libera a un alumno',w3('p',C+'players/1_1',null),true);
+T('clase: un alumno no libera a otro',w3('b',C+'players/4_8',null),false);
+T('clase: un alumno no toma el mando',w3('b',C+'host','b'),false);
+T('clase: un alumno no cambia el turno de otro',w3('b',C+'state',{...big.state,turn:1}),false);
+T('clase: equipos de más de 8',mk({led:true,sizes:{0:9,1:2}}),false);

@@ -47,8 +47,12 @@ se borran al crear una nueva.
 
 - **Cada uno con su móvil**: código de 6 cifras o QR. El anfitrión puede empezar sin que estén todos; si se desconecta más
   de 20 segundos, otro jugador puede tomar el relevo.
+- **Modo clase** (`cfg.led`): quien crea la partida la dirige sin ocupar puesto. Hasta 4 equipos de 8 (`CLASS_TEAM`). La partida
+  empieza cuando lo indica, y ningún jugador puede tomar el relevo: solo se dirige desde el dispositivo que la creó.
 - **Un solo móvil**: la partida se guarda en el propio aparato y funciona sin internet.
 - **Pantalla de clase** (`#/tv/CÓDIGO`): marcador, tiempo y turno para proyectar; solo mira.
+
+La pista es gratis en la primera ronda; en las demás, el acierto con pista vale medio punto.
 
 En cada partida se intenta que al menos una cuarta parte de los personajes sean científicas (`MIN_WOMEN` en `js/game.js`).
 

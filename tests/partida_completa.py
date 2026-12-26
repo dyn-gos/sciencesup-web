@@ -159,9 +159,40 @@ def one_phone(b, lang='es'):
     assert len(set(seq[:3])) == 3 and seq[0] == seq[3], seq[:4]
     shot(p, f'{lang}-43-solo-final'); p.click('[data-act=rematch]'); p.wait_for_selector('[data-act=startTurn]'); p.click('[data-drawer=admin]'); p.click('#drawer [data-act=close]'); p.click('dialog .btn-danger'); p.wait_for_selector('a[href="#/create"]')
     assert not p.locator('#resume a').count(); print(f'OK un solo móvil, turnos={n}'); ctx.close()
+def classroom(b, n=30):
+    """Modo clase: quien dirige no juega, entran `n` alumnos (varios a la vez) y se juega hasta el final."""
+    ctx = context(b, 'es'); boss = page(ctx, 'profe'); boss.goto(URL + '#/create'); boss.click('label[for=solo2]'); assert boss.locator('#size0').count() == 0
+    boss.click('label[for=duration20]'); shot(boss, 'es-50-clase-crear'); boss.click('[data-act=toConfirm]'); shot(boss, 'es-51-clase-confirmar'); boss.click('[data-act=createRoom]')
+    boss.wait_for_selector('.code'); code = boss.inner_text('.code'); boss.click('[data-act=begin]'); assert 'Falta gente' in boss.inner_text('dialog'); boss.click('dialog button')
+    tv = page(ctx, 'tv'); tv.set_viewport_size({'width': 1280, 'height': 720}); tv.goto(URL + '#/tv/' + code); tv.wait_for_selector('.tvlobby')
+    kids = []
+    for i in range(n):
+        p = page(ctx, f'alumno{i}'); p.clock.install(); p.goto(URL + '#/p/' + code); p.wait_for_selector('.teams'); p.fill('#name', f'Alumno {i+1}'); kids.append(p)
+        if i == 0: shot(p, 'es-52-clase-unirse')
+    for i, p in enumerate(kids): p.evaluate(f"document.querySelector('[data-act=team][data-v=\"{i%4+1}\"]').click()"); assert not p.locator('.order').count()
+    for p in kids:      # con Firebase, todos a la vez; el modo de prueba no tiene servidor que ordene las entradas
+        p.evaluate("setTimeout(()=>document.querySelector('[data-act=joinRoom]').click(),0)")
+        if not EMU: p.wait_for_selector('.code')
+    for p in kids: p.wait_for_selector('.code')
+    boss.wait_for_function(f"document.querySelectorAll('.people li').length === {n}"); boss.bring_to_front(); shot(boss, 'es-53-clase-espera'); shot(tv, 'es-54-clase-tv'); shot(kids[1], 'es-55-clase-alumno')
+    assert not any(p.locator('[data-act=begin], [data-act=claim], [data-drawer=admin]').count() for p in kids)
+    boss.click('[data-act=begin]'); boss.click('dialog .btn-success'); who = set(); turns = 0; players = {i: p for i, p in enumerate(kids)}
+    while found := find_active(players):
+        i, cur = found; turns += 1; who.add(i); assert turns < 200; r = cur.locator('.round-icon').get_attribute('src')[-5]
+        assert boss.locator('.board').count() and not boss.locator('[data-act=startTurn]').count()
+        cur.click('[data-act=startTurn]'); cur.wait_for_selector('.flip')
+        if turns == 1:
+            shot(cur, 'es-56-clase-carta'); assert 'gratis' in cur.inner_text('.face.front .foot'); cur.click('.flip'); cur.click('[data-act=guessed]'); assert cur.inner_text('#score') == '1', 'pista gratis'
+            boss.bring_to_front(); boss.wait_for_function("document.querySelector('.live p strong')?.textContent === '1'"); shot(boss, 'es-57-clase-dirigir')
+        if turns == 2: boss.reload(); boss.wait_for_selector('.board'); boss.click('#actions [data-act=skip]'); boss.click('dialog .btn-danger'); cur.wait_for_function("!document.querySelector('.flip')"); continue
+        turn(cur, r, 2)
+        if cur.locator('.flip').count(): cur.clock.fast_forward(31000)
+        cur.click('[data-act=endTurn]'); cur.wait_for_function("!document.querySelector('[data-act=endTurn]')")
+    boss.wait_for_selector('[data-act=rematch]'); shot(boss, 'es-58-clase-final'); boss.click('[data-act=rematch]'); boss.wait_for_selector('.board'); boss.click('[data-drawer=admin]'); boss.click('#drawer [data-act=close]'); boss.click('dialog .btn-danger'); boss.wait_for_selector('a[href="#/create"]')
+    assert not boss.locator('#resume a').count(); print(f'OK modo clase con {n} alumnos, turnos={turns}, han jugado {len(who)}'); ctx.close()
 with sync_playwright() as pw:
     b = pw.chromium.launch(executable_path='/usr/bin/google-chrome', args=['--disable-background-timer-throttling', '--disable-renderer-backgrounding', '--disable-backgrounding-occluded-windows', '--mute-audio'])
-    one_phone(b); missing_people(b); game(b, 'es', [2, 2]); game(b, 'en', [2, 3, 2])
+    one_phone(b); missing_people(b); classroom(b, int(os.environ.get('ALUMNOS', 30))); game(b, 'es', [2, 2]); game(b, 'en', [2, 3, 2])
     if not EMU:   # sin conexión, la app instalada sigue abriendo
         ctx = context(b, 'es', service_workers='allow'); p = ctx.new_page(); p.goto(URL); p.evaluate('navigator.serviceWorker.ready.then(()=>1)'); p.reload(); p.wait_for_selector('.panel')
         ctx.set_offline(True); p.reload(); p.wait_for_selector('a[href="#/create"]'); print('OK abre sin conexión')
