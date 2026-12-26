@@ -47,7 +47,7 @@ const en = {
   "Quien falte podrá entrar después con el mismo código. Quien no tenga móvil puede jugar adivinando.": "Anyone missing can join later with the same code. Players without a phone can still play by guessing.",
   "Turno anterior": "Previous turn",
   "Ningún acierto": "No cards guessed",
-  "Turno de {team}": "{team}’s turn",
+  'Le toca a': 'Up now', 
   "Pasa el móvil a quien vaya a describir. Que nadie más mire la pantalla.": "Pass the phone to whoever is describing. Nobody else should look at the screen.",
   "Aciertos": "Guessed",
   "¡Únete a la partida!": "Join the game!",

@@ -84,7 +84,7 @@ def game(b, lang, sizes):
         found = find_active(players)
         if not found: break
         slot, cur = found; others = [p for s, p in players.items() if s != slot]
-        r = cur.locator('.round-icon').get_attribute('src')[-5]
+        r = cur.locator('.round-bar img').get_attribute('src')[-5]
         if turns == 1: shot(cur, f'{lang}-06-tu-turno'); shot(others[0], f'{lang}-06b-otros')
         cur.click('[data-act=startTurn]'); cur.wait_for_selector('.flip')
         if turns == 1:
@@ -137,7 +137,7 @@ def missing_people(b):
         host.click('[data-drawer=admin]') if not host.locator('#drawer').count() else None
         host.click('#drawer [data-act=skip]'); host.click('dialog .btn-danger'); host.wait_for_timeout(150)
     assert order[0] == order[2] != order[1], order
-    late = page(ctx, '2_1'); join(late, code, '2_1'); late.click('[data-act=joinRoom]'); late.wait_for_selector('.round-icon')
+    late = page(ctx, '2_1'); join(late, code, '2_1'); late.click('[data-act=joinRoom]'); late.wait_for_selector('.turn')
     host.close(run_before_unload=False); p.bring_to_front()
     p.wait_for_selector('[data-act=claim]', timeout=40000); shot(p, 'es-31-relevo'); p.click('[data-act=claim]'); p.click('dialog .btn-primary'); p.wait_for_selector('[data-drawer=admin]')
     print('OK empezar sin todos, entrada tardía y relevo del anfitrión'); ctx.close()
@@ -170,7 +170,7 @@ def one_phone(b, lang='es'):
             if p.locator('table.scores').count():          # cierre de ronda, cartel de la nueva y primer turno: el último turno se resume una sola vez
                 assert p.locator('.prev').count() == 1; p.click('[data-act=nextRound]'); p.wait_for_selector('.new-round'); assert not p.locator('.prev, table.scores').count()
             p.click('[data-act=nextRound]'); p.wait_for_selector('[data-act=startTurn]'); assert not p.locator('.prev').count(); continue
-        n += 1; assert n < 200; r = p.locator('.round-icon').get_attribute('src')[-5]; seq.append(p.inner_text('.panel h2'))
+        n += 1; assert n < 200; r = p.locator('.round-bar img').get_attribute('src')[-5]; seq.append(p.inner_text('.turn h1'))
         if n == 2: shot(p, f'{lang}-42-solo-turno')
         if n == 3: p.goto(URL + '#/'); p.click('#resume a'); p.wait_for_selector('[data-act=startTurn]')
         p.click('[data-act=startTurn]'); p.wait_for_selector('.flip'); turn(p, r)
@@ -217,7 +217,7 @@ def classroom(b, n=30):
     shot(pc, 'es-60-pc-espera'); assert not tv.locator('[data-act=begin], [data-act=close], [data-drawer=admin]').count()
     pc.click('[data-act=begin]'); pc.click('dialog .btn-success'); who = set(); turns = 0; players = {i: p for i, p in enumerate(kids)}
     while found := find_active(players):
-        i, cur = found; turns += 1; who.add(i); assert turns < 200; r = cur.locator('.round-icon').get_attribute('src')[-5]
+        i, cur = found; turns += 1; who.add(i); assert turns < 200; r = cur.locator('.round-bar img').get_attribute('src')[-5]
         assert boss.locator('.board').count() and not boss.locator('[data-act=startTurn]').count()
         cur.click('[data-act=startTurn]'); cur.wait_for_selector('.flip')
         if turns == 1:

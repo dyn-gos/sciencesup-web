@@ -404,7 +404,7 @@ function game() {
   if (s.round > seen()) return closing() ? scoreboard(false) : startRound();
   const mine = G.parseSlot(me), act = G.parseSlot(s.active);
   alertTurn(s.active === me && !turn);
-  if (s.active === me) return turn ? play() : intro(solo() ? t('Turno de {team}', { team: teamTag(act.team) }) : t('¡Tu turno!'), DO[s.round], true);
+  if (s.active === me) return turn ? play() : intro(t(solo() ? 'Le toca a' : '¡Tu turno!'), DO[s.round], true);
   const same = mine.team === act.team;
   if (s.phase === 'playing') return waiting(same, act);
   intro(t(same ? '¡Turno de tu equipo!' : '¡Turno de otro equipo!'), same ? 'Es el turno de tu equipo y te toca acertar los personajes. ¿Estás preparado?' : 'Es el turno de otro equipo, pero debes estar atento porque los personajes que salgan te podrán salir a ti más tarde.', false);
@@ -471,11 +471,11 @@ function summary(title = 'Turno anterior') {
   const { team } = G.parseSlot(p.slot), who = solo() ? '' : ` · ${esc(slotName(p.slot) || t('Pendiente'))}`;
   return `<div class="prev"><small>${t(title)}</small><div>${teamTag(team)}${who}: <strong>+${num(p.points)}</strong> ${star}</div><div class="names">${cardList(p.cards) || t('Ningún acierto')}</div></div>`;
 }
+// A quién le toca, en grande y con el color de su equipo. La ronda ya se ve en la franja de arriba.
 function intro(title, text, mine) {
-  const s = room.state, act = G.parseSlot(s.active);
-  view(`${s.prev?.round === s.round ? summary() : ''}<div class="panel text-center ${mine ? 'mine' : ''}" style="--c:${COLORS[act.team - 1]}"><img class="round-icon" src="img/round-${s.round}.svg" alt=""><h1>${t(RULE[s.round][0])}</h1><hr><h2>${title}</h2>
-    ${solo() ? `<p class="h5">${t('Pasa el móvil a quien vaya a describir. Que nadie más mire la pantalla.')}</p>` : ''}<p>${t(text)}</p>
-    ${mine ? '' : `<p class="h5 mb-0">${t('Juega')} <strong>${esc(slotName(s.active) || t('Pendiente'))}</strong> · ${teamTag(act.team)}</p>`}</div>`);
+  const s = room.state, act = G.parseSlot(s.active), team = esc(teamName(act.team)), who = solo() ? team : mine ? title : esc(slotName(s.active) || t('Pendiente'));
+  view(`<div class="panel turn text-center" style="--c:${COLORS[act.team - 1]};--on:${onColor(act.team)}"><div class="up">${mine && !solo() ? '' : `<p>${title}</p>`}<h1 class="${/[^\s-]{11}/.test(who) ? 'long' : ''}">${who}</h1>${solo() ? '' : `<p>${team}</p>`}</div>
+    ${solo() ? `<p class="h5">${t('Pasa el móvil a quien vaya a describir. Que nadie más mire la pantalla.')}</p>` : ''}<p class="mb-0">${t(text)}</p></div>${s.prev?.round === s.round ? summary() : ''}`);
   mine ? actions(btn(t('¡Sí! Empezar a jugar'), 'startTurn', 'success')) : actions();
 }
 const clockBox = l => `<div id="left" class="${l.ends > now() ? '' : 'done'}" role="timer">${Math.max(0, Math.ceil((l.ends - now()) / 1000)) || t('¡Tiempo!')}</div><div id="timer"><div></div></div>`;
