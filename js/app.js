@@ -124,7 +124,7 @@ const item = (icon, label) => `<img src="img/menu-${icon}.svg" alt="">${t(label)
 const menu = () => `<div class="menu">${room ? `<button data-act="help">${item('rules', 'Reglas')}</button>`
   : `<a href="#/rules">${item('rules', 'Cómo se juega')}</a><a href="#/bio">${item('bio', 'Biografías')}</a>
   <details><summary>${item('print', 'Imprimir cartas')}</summary><p><a href="print/anverso.pdf" target="_blank">${t('Anverso')}</a><a href="print/reverso.pdf" target="_blank">${t('Reverso')}</a></p></details>
-  <a href="#/about">${item('about', 'Acerca de')}</a>`}
+  <button data-act="shareApp">${item('share', 'Compartir la app')}</button><a href="#/about">${item('about', 'Acerca de')}</a>`}
   <div><button data-act="mute">${sound.muted ? '🔇 ' + t('Activar sonido') : '🔊 ' + t('Quitar sonido')}</button><span role="group" aria-label="${t('Idioma')}">${[['es', 'Español'], ['en', 'English']].map(([v, l]) => `<button data-act="lang" data-v="${v}" lang="${v}" aria-label="${l}" aria-pressed="${getLang() === v}">${v.toUpperCase()}</button>`).join('')}</span></div></div>`;
 const scorePanel = () => `<h2 class="h5">${t('Puntuaciones')}</h2>` + Object.entries(room.state.scores).map(([k, s]) => `<div>${teamTag(k.slice(1))}: <strong>${num(G.total(s))}</strong> ${t('puntos')}</div>`).join('');
 function people(manage) {
@@ -683,6 +683,12 @@ const acts = {
     if (!await store.join(code, joinForm.slot, joinForm.name)) await dialog(t('Alguien ha seleccionado ya a ese jugador'), t('Por favor, selecciona otro jugador para unirte a la partida'));
   },
   share: () => navigator.share({ title: "Science's Up!", text: t("Únete a la partida de Science's Up:"), url: shareUrl() }).catch(() => {}),
+  // El móvil abre su propio menú (WhatsApp, correo…). Donde no existe, se copia el enlace.
+  shareApp: async (_, b) => {
+    const url = location.origin + location.pathname;
+    if (navigator.share) return navigator.share({ title: "Science's Up!", text: t('Juega a Science\'s Up!, un juego por equipos para conocer a las personas que han hecho Ciencia:'), url }).catch(e => { if (e.name !== 'AbortError') throw e; });
+    await navigator.clipboard.writeText(url); b.lastChild.data = t('Enlace copiado');
+  },
   copy: async (_, b) => { await navigator.clipboard.writeText(shareUrl()); b.textContent = t('Enlace copiado'); },
   copyList: async (_, b) => { await navigator.clipboard.writeText(listText()); b.textContent = `✓ ${t('Lista copiada')}`; },
   shareList: () => navigator.share({ title: `Science's Up! · ${t('Personajes de esta partida')}`, text: listText() }).catch(e => { if (e.name !== 'AbortError') throw e; }),

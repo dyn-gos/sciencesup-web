@@ -67,7 +67,7 @@ const en = {
   "¡Revancha!": "Rematch!",
   'Un juego para conocer a las personas que han hecho Ciencia': 'A game to get to know those who made Science',
   'Unirme a una partida': 'Join a game', 'Crear una partida': 'Create a game',
-  'Reglas': 'Rules', 'Imprimir cartas': 'Print the cards', '¡Empezamos!': 'Let’s begin!', 'Fijaos bien en los personajes: se repiten en las tres rondas.': 'Take a good look at the characters: they come back in all three rounds.', 'Comenzar la primera ronda': 'Start the first round', 'Comenzar la ronda {n}': 'Start round {n}', 'Fin de la ronda {n}': 'End of round {n}', 'Último turno': 'Last turn', 'Idioma': 'Language', 'Ver cómo funciona, paso a paso': 'See how it works, step by step',
+  'Reglas': 'Rules', 'Imprimir cartas': 'Print the cards', 'Compartir la app': 'Share the app', 'Juega a Science\'s Up!, un juego por equipos para conocer a las personas que han hecho Ciencia:': 'Play Science’s Up!, a team game to get to know the people who have made Science:', '¡Empezamos!': 'Let’s begin!', 'Fijaos bien en los personajes: se repiten en las tres rondas.': 'Take a good look at the characters: they come back in all three rounds.', 'Comenzar la primera ronda': 'Start the first round', 'Comenzar la ronda {n}': 'Start round {n}', 'Fin de la ronda {n}': 'End of round {n}', 'Último turno': 'Last turn', 'Idioma': 'Language', 'Ver cómo funciona, paso a paso': 'See how it works, step by step',
   '¿Es tu primera vez?': 'First time here?',
   'Te enseñamos cómo funciona en un minuto.': 'We’ll show you how it works in a minute.',
   'No, gracias': 'No, thanks',
