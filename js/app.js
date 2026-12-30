@@ -686,7 +686,7 @@ const acts = {
   // El móvil abre su propio menú (WhatsApp, correo…). Donde no existe, se copia el enlace.
   shareApp: async (_, b) => {
     const url = location.origin + location.pathname;
-    if (navigator.share) return navigator.share({ title: "Science's Up!", text: t('Juega a Science\'s Up!, un juego por equipos para conocer a las personas que han hecho Ciencia:'), url }).catch(e => { if (e.name !== 'AbortError') throw e; });
+    if (navigator.share) return navigator.share({ title: "Science's Up!", text: t('Conoce Science\'s Up! Un juego por equipos para descubrir a las personas que han hecho Ciencia:'), url }).catch(e => { if (e.name !== 'AbortError') throw e; });
     await navigator.clipboard.writeText(url); b.lastChild.data = t('Enlace copiado');
   },
   copy: async (_, b) => { await navigator.clipboard.writeText(shareUrl()); b.textContent = t('Enlace copiado'); },
