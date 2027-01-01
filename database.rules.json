@@ -19,34 +19,38 @@
         },
         "created": { ".validate": "newData.isNumber()" },
         "cfg": {
-          "duration": { ".validate": "newData.isNumber() && newData.val() <= 40" },
+          ".validate": "newData.hasChildren(['duration', 'difficulty', 'fields', 'sizes'])",
+          "duration": { ".validate": "newData.isNumber() && newData.val() >= 1 && newData.val() <= 40" },
           "difficulty": { ".validate": "newData.isNumber() && newData.val() >= 1 && newData.val() <= 3" },
           "seconds": { ".validate": "newData.val() === 30 || newData.val() === 45 || newData.val() === 60" },
-          "names": { "$i": { ".validate": "$i.matches(/^[0-3]$/) && newData.isString() && newData.val().length >= 1 && newData.val().length <= 16" } },
+          "names": { ".validate": "newData.hasChildren()", "$i": { ".validate": "$i.matches(/^[0-3]$/) && newData.isString() && newData.val().length >= 1 && newData.val().length <= 16" } },
           "led": { ".validate": "newData.isBoolean()" },
           "female": { ".validate": "newData.isBoolean()" },
-          "fields": { "$i": { ".validate": "$i.matches(/^[0-4]$/) && newData.isNumber()" } },
-          "sizes": { "$i": { ".validate": "$i.matches(/^[0-3]$/) && newData.isNumber() && newData.val() >= 2 && newData.val() <= 8" } },
+          "fields": { ".validate": "newData.hasChildren()", "$i": { ".validate": "$i.matches(/^[0-4]$/) && newData.isNumber() && newData.val() >= 1 && newData.val() <= 5 && newData.val() % 1 === 0" } },
+          "sizes": { "$i": { ".validate": "$i.matches(/^[0-3]$/) && newData.isNumber() && newData.val() >= 2 && newData.val() <= 8 && newData.val() % 1 === 0" } },
           "$other": { ".validate": false }
         },
-        "slots": { "$slot": { ".validate": "$slot.matches(/^[1-4]_[1-8]$/) && newData.val() === true" } },
+        "slots": { ".validate": "newData.hasChildren()", "$slot": { ".validate": "$slot.matches(/^[1-4]_[1-8]$/) && newData.val() === true" } },
         "cards": {
           ".write": "auth != null && data.exists() && newData.exists() && root.child('rooms/' + $code + '/host').val() === auth.uid && (root.child('rooms/' + $code + '/state/phase').val() === 'end' || (root.child('rooms/' + $code + '/cfg/led').val() === true && root.child('rooms/' + $code + '/state/phase').val() === 'ready' && root.child('rooms/' + $code + '/state/started').val() !== true))",
-          "$i": { ".validate": "$i.matches(/^[0-9]{1,2}$/) && newData.isNumber()" }
+          ".validate": "newData.hasChildren()",
+          "$i": { ".validate": "$i.matches(/^[0-9]{1,2}$/) && newData.isNumber() && newData.val() >= 1 && newData.val() <= 999 && newData.val() % 1 === 0" }
         },
         "players": {
+          ".validate": "newData.hasChildren()",
           "$slot": {
             ".write": "auth != null && ((!data.exists() && newData.child('uid').val() === auth.uid && root.child('rooms/' + $code + '/slots/' + $slot).val() === true) || (data.exists() && !newData.exists() && (data.child('uid').val() === auth.uid || root.child('rooms/' + $code + '/host').val() === auth.uid)))",
             ".validate": "$slot.matches(/^[1-4]_[1-8]$/) && newData.hasChildren(['uid', 'name'])",
             "uid": { ".validate": "newData.isString() && newData.val().length <= 128" },
-            "name": { ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 24" },
+            "name": { ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 24 && newData.val().matches(/[^\\s]/)" },
             "$other": { ".validate": false }
           }
         },
         "online": {
+          ".validate": "newData.hasChildren()",
           "$uid": {
             ".write": "auth != null && auth.uid === $uid && newData.exists() && root.child('rooms/' + $code + '/players/' + newData.child('slot').val() + '/uid').val() === auth.uid",
-            ".validate": "newData.hasChildren(['slot', 'off'])",
+            ".validate": "newData.hasChildren(['slot', 'off']) && newData.parent().parent().child('players/' + newData.child('slot').val() + '/uid').val() === $uid",
             "slot": { ".validate": "newData.isString() && newData.val().matches(/^[1-4]_[1-8]$/)" },
             "off": { ".validate": "newData.isNumber() && (newData.val() === 0 || (newData.val() > now - 10000 && newData.val() < now + 10000))" },
             "$other": { ".validate": false }
@@ -66,21 +70,22 @@
           ".validate": "newData.hasChildren(['round', 'turn', 'active', 'phase', 'scores', 'last'])",
           "game": { ".validate": "newData.isNumber() && newData.val() >= 1 && newData.val() <= 999" },
           "started": { ".validate": "newData.isBoolean()" },
-          "hard": { "$c": { ".validate": "$c.matches(/^c[0-9]{1,4}$/) && newData.isNumber() && newData.val() >= 1 && newData.val() <= 99" } },
+          "hard": { ".validate": "newData.hasChildren()", "$c": { ".validate": "$c.matches(/^c[1-9][0-9]{0,2}$/) && newData.isNumber() && newData.val() >= 1 && newData.val() <= 99" } },
           "prev": {
+            ".validate": "newData.hasChildren(['slot', 'round', 'points'])",
             "slot": { ".validate": "newData.isString() && newData.val().matches(/^[1-4]_[1-8]$/)" },
-            "round": { ".validate": "newData.isNumber() && newData.val() >= 1 && newData.val() <= 3" },
+            "round": { ".validate": "newData.isNumber() && newData.val() >= 1 && newData.val() <= 3 && newData.val() % 1 === 0" },
             "points": { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 40" },
-            "cards": { "$c": { ".validate": "$c.matches(/^c[0-9]{1,4}$/) && (newData.val() === 1 || newData.val() === 0.5)" } },
+            "cards": { ".validate": "newData.hasChildren()", "$c": { ".validate": "$c.matches(/^c[1-9][0-9]{0,2}$/) && (newData.val() === 1 || newData.val() === 0.5)" } },
             "$other": { ".validate": false }
           },
-          "round": { ".validate": "newData.isNumber() && newData.val() >= 1 && newData.val() <= 3" },
+          "round": { ".validate": "newData.isNumber() && newData.val() >= 1 && newData.val() <= 3 && newData.val() % 1 === 0" },
           "turn": { ".validate": "newData.isNumber() && (!data.exists() || newData.val() === data.val() || newData.val() === data.val() + 1)" },
-          "active": { ".validate": "newData.isString() && newData.val().matches(/^[1-4]_[1-8]$/)" },
+          "active": { ".validate": "newData.isString() && newData.val().matches(/^[1-4]_[1-8]$/) && newData.parent().parent().child('slots/' + newData.val()).val() === true" },
           "phase": { ".validate": "newData.isString() && newData.val().matches(/^(ready|playing|end)$/)" },
-          "scores": { "$t": { ".validate": "$t.matches(/^t[1-4]$/)", "$r": { ".validate": "$r.matches(/^r[1-3]$/) && newData.isNumber() && newData.val() >= 0 && newData.val() <= 40" } } },
-          "last": { "$t": { ".validate": "$t.matches(/^t[1-4]$/) && newData.isNumber() && newData.val() >= 0 && newData.val() <= 8" } },
-          "resolved": { "$c": { ".validate": "$c.matches(/^c[0-9]{1,4}$/) && newData.val() === true" } },
+          "scores": { ".validate": "newData.hasChildren(['t1', 't2'])", "$t": { ".validate": "$t.matches(/^t[1-4]$/) && newData.hasChildren(['r1', 'r2', 'r3'])", "$r": { ".validate": "$r.matches(/^r[1-3]$/) && newData.isNumber() && newData.val() >= 0 && newData.val() <= 40" } } },
+          "last": { ".validate": "newData.hasChildren(['t1', 't2'])", "$t": { ".validate": "$t.matches(/^t[1-4]$/) && newData.isNumber() && newData.val() >= 0 && newData.val() <= 8" } },
+          "resolved": { ".validate": "newData.hasChildren()", "$c": { ".validate": "$c.matches(/^c[1-9][0-9]{0,2}$/) && newData.val() === true" } },
           "$other": { ".validate": false }
         },
         "$other": { ".validate": false }

@@ -86,3 +86,17 @@ T('clase: un alumno no quita personajes',w3('b',C+'cards',{0:1}),false);
 T('clase: no se puede dejar sin cartas',w3('p',C+'cards',null),false);
 T('clase: no se quitan personajes ya empezada',w4('p','rooms/888888/cards',{0:1}),false);
 T('otros modos: no se quitan personajes',w4('p','rooms/999999/cards',{0:1}),false);
+// Formas que bloqueaban las pantallas o llenaban la base de datos: cada contenedor exige sus hijos.
+const MB='x'.repeat(1e5), S=x=>w('h',R+'state',{...st,turn:1,...x}), N=x=>{const r={...room(),host:'z'};x(r);return up('z',{'rooms/333333':r,'index/333333':now})};
+T('forma: estado completo',S({prev:{slot:'1_1',round:1,points:1,cards:{c1:1}},hard:{c2:1},resolved:{c835:true}}),true);
+for (const k of ['scores','last','prev','hard','resolved']) T(`forma: state/${k} es un texto`,S({[k]:MB}),false);
+T('forma: un equipo sin sus tres rondas',S({scores:{...st.scores,t1:{r1:1}}}),false);
+T('forma: ronda 1.5',S({round:1.5}),false);
+T('forma: turno de un puesto que no existe',S({active:'4_8'}),false);
+T('forma: turno anterior incompleto',S({prev:{slot:'1_1'}}),false);
+T('forma: carta inventada',S({resolved:{c9999:true}}),false);
+for (const k of ['cards','slots','players','online']) T(`forma: ${k} es un texto al crear`,N(r=>{r[k]=MB}),false);
+for (const k of ['names','fields']) T(`forma: cfg/${k} es un texto al crear`,N(r=>{r.cfg={...r.cfg,[k]:MB}}),false);
+T('forma: conexiones inventadas al crear',N(r=>{r.online={u1:{slot:'1_1',off:0}}}),false);
+T('forma: apodo solo de espacios',w('c',R+'players/2_1',{uid:'c',name:'   '}),false);
+T('forma: el último personaje de la lista cabe',(ids=>Math.max(...ids)<=999&&Math.min(...ids)>=1)(JSON.parse(fs.readFileSync(path.join(__dirname,'../data/scientists.json'))).map(x=>x.id)),true);
